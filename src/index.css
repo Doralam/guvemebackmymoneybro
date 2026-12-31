@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: #04070c;
+  color: #e9edef;
+}
+
+input,
+textarea {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom slim dark scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.slim-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+/* WhatsApp subtle wallpaper pattern (zero external images) */
+.wa-wallpaper {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+/* Thermal paper subtle grain & yellowing */
+.thermal-paper {
+  background-color: #faf7f0;
+  background-image:
+    linear-gradient(180deg, rgba(236, 229, 212, 0.45) 0%, rgba(250, 247, 240, 0) 8%, rgba(250, 247, 240, 0) 92%, rgba(226, 218, 198, 0.5) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.012) 0px,
+      rgba(0, 0, 0, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  color: #1c1917;
+}
+
+/* Keyframes */
+@keyframes shake-light {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, -2px); }
+  80% { transform: translate(1px, 2px); }
+}
+
+@keyframes shake-hard {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-6px, 3px) rotate(-0.8deg); }
+  30% { transform: translate(6px, -4px) rotate(0.8deg); }
+  45% { transform: translate(-5px, -3px) rotate(-0.5deg); }
+  60% { transform: translate(5px, 4px) rotate(0.5deg); }
+  75% { transform: translate(-3px, 2px) rotate(-0.3deg); }
+  90% { transform: translate(3px, -2px) rotate(0.3deg); }
+}
+
+@keyframes pulse-crimson {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), 0 0 18px rgba(220, 38, 38, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 0 28px rgba(239, 68, 68, 0.78);
+  }
+}
+
+@keyframes pulse-gold-red {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 0 24px rgba(220, 38, 38, 0.65);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 0 38px rgba(245, 158, 11, 0.85);
+    transform: scale(1.025);
+  }
+}
+
+@keyframes heartbeat-vignette {
+  0%, 100% { opacity: 0.25; }
+  14% { opacity: 0.65; }
+  28% { opacity: 0.32; }
+  42% { opacity: 0.78; }
+  70% { opacity: 0.25; }
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes msg-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toast-drop {
+  0% { opacity: 0; transform: translateY(-110%); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shatter-out {
+  0% { filter: none; transform: scale(1); opacity: 1; }
+  22% { filter: contrast(1.5) saturate(0.2); transform: scale(1.02) skewX(-2deg); opacity: 1; }
+  50% { filter: invert(0.85) hue-rotate(180deg); transform: scale(0.98) translateX(4px); opacity: 0.9; }
+  100% { filter: brightness(0.1); transform: scale(1.06); opacity: 0; }
+}
+
+@keyframes coin-fall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0.2; }
+}
+
+@keyframes blink-red {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes handle-glow {
+  0%, 100% { box-shadow: 0 -2px 14px rgba(245, 158, 11, 0.28); }
+  50% { box-shadow: 0 -4px 24px rgba(245, 158, 11, 0.65); }
+}
+
+@keyframes qte-flash {
+  0%, 100% { background-color: rgba(127, 29, 29, 0.35); }
+  50% { background-color: rgba(220, 38, 38, 0.58); }
+}
+
+.anim-shake-light { animation: shake-light 0.22s linear infinite; }
+.anim-shake-hard { animation: shake-hard 0.28s linear infinite; }
+.anim-pulse-crimson { animation: pulse-crimson 1.4s ease-in-out infinite; }
+.anim-pulse-gold-red { animation: pulse-gold-red 0.75s ease-in-out infinite; }
+.anim-heartbeat { animation: heartbeat-vignette 1.15s ease-in-out infinite; }
+.anim-msg-pop { animation: msg-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-toast-drop { animation: toast-drop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-shatter { animation: shatter-out 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.anim-blink-red { animation: blink-red 0.9s ease-in-out infinite; }
+.anim-handle-glow { animation: handle-glow 1.8s ease-in-out infinite; }
+.anim-qte-flash { animation: qte-flash 0.55s ease-in-out infinite; }
+
+.typing-dot:nth-child(1) { animation: typing-dot 1.2s infinite 0s; }
+.typing-dot:nth-child(2) { animation: typing-dot 1.2s infinite 0.2s; }
+.typing-dot:nth-child(3) { animation: typing-dot 1.2s infinite 0.4s; }
+
+/* Chili oil splatter overlay on receipt */
+.oil-stain {
+  mix-blend-mode: multiply;
+  filter: blur(0.4px);
+  pointer-events: none;
+}
+
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(0.35rem, env(safe-area-inset-top));
+}
