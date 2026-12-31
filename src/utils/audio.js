@@ -723,6 +723,40 @@ export function playTimeBridgeChime() {
   playTone(659.25, 0.5, { type: 'triangle', gain: 0.14, delay: 0.04, attack: 0.006 });
 }
 
+// Smooth gentle airplane takeoff white-noise sweep for Ending ④ (non-piercing)
+export function playPlaneTakeoff() {
+  runWhenReady((ctx, bus) => {
+    const duration = 1.15;
+    const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i += 1) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const now = Math.max(ctx.currentTime, 0) + 0.01;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(1.1, now);
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.exponentialRampToValueAtTime(920, now + duration);
+
+    const vol = ctx.createGain();
+    vol.gain.setValueAtTime(0.0001, now);
+    vol.gain.linearRampToValueAtTime(0.16, now + 0.25);
+    vol.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    src.connect(filter);
+    filter.connect(vol);
+    vol.connect(bus);
+    src.start(now);
+    src.stop(now + duration + 0.03);
+  });
+  playTone(130, 1.1, { type: 'sine', gain: 0.1, freqEnd: 240, attack: 0.18 });
+}
+
 function stopAtmosphere() {
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);

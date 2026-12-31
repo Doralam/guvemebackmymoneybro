@@ -449,6 +449,30 @@ textarea {
 .anim-money-right { animation: money-fly-right 1.8s ease-out infinite; }
 .anim-bill-8k-pulse { animation: bill-8k-pulse 1.05s ease-in-out infinite; }
 
+@keyframes lens-flare-sweep {
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  25% { opacity: 0.72; }
+  65% { opacity: 0.55; }
+  100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
+}
+
+@keyframes glitch-flicker {
+  0%, 88%, 100% { transform: translate3d(0, 0, 0); filter: none; }
+  90% { transform: translate3d(-4px, 0, 0); filter: hue-rotate(24deg) contrast(1.22); }
+  92% { transform: translate3d(4px, 1px, 0); filter: hue-rotate(-18deg) saturate(1.3); }
+  94% { transform: translate3d(-2px, -1px, 0); filter: brightness(1.18); }
+  96% { transform: translate3d(2px, 0, 0); filter: none; }
+}
+
+@keyframes fade-to-black-slow {
+  0% { opacity: 0; }
+  100% { opacity: 0.92; }
+}
+
+.anim-lens-flare { animation: lens-flare-sweep 2.9s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-glitch-flicker { animation: glitch-flicker 2.4s steps(1, end) infinite; }
+.anim-fade-black { animation: fade-to-black-slow 2.2s ease-in forwards; }
+
 .speed-lines-bg {
   background-image: repeating-linear-gradient(
     -18deg,

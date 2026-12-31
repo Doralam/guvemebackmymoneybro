@@ -1,4 +1,5 @@
-// Renders a crisp 1080 x 1920 (9:16) oil-stained receipt × screenshot battle card PNG
+// Renders a crisp 1080 x 1920 (9:16) dark-luxury + oil-stained receipt battle card PNG
+// Uses the cropped pure anime illustration (ending.artImage) — zero fake baked-in buttons!
 import { ALL_OTHER_IDS, CHARACTERS } from '../data/characters';
 
 function loadImage(src) {
@@ -19,6 +20,23 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function drawImageCover(ctx, img, x, y, w, h) {
+  const ir = img.width / img.height;
+  const br = w / h;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.width;
+  let sh = img.height;
+  if (ir > br) {
+    sw = img.height * br;
+    sx = (img.width - sw) / 2;
+  } else {
+    sh = img.width / br;
+    sy = (img.height - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
 function wrapText(ctx, text, maxWidth) {
@@ -70,66 +88,110 @@ export async function generateBattleCardDataUrl({
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Deep midnight WhatsApp gradient backdrop
+  // Deep midnight luxury backdrop
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#07111e');
-  bg.addColorStop(0.5, '#0b141a');
-  bg.addColorStop(1, '#040812');
+  bg.addColorStop(0, '#070f1d');
+  bg.addColorStop(0.45, '#0b141a');
+  bg.addColorStop(1, '#04070f');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle accent glow behind card
-  const glow = ctx.createRadialGradient(W / 2, 420, 60, W / 2, 420, 560);
-  glow.addColorStop(0, `${ending.color}44`);
+  // Subtle ending-colored glow behind hero artwork
+  const glow = ctx.createRadialGradient(W / 2, 560, 80, W / 2, 560, 620);
+  glow.addColorStop(0, `${ending.color}55`);
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, 1000);
+  ctx.fillRect(0, 0, W, 1200);
 
-  // Top fake WhatsApp status header
+  // Load ending artwork + 7 unique suspect avatar images in parallel
+  const avatarUrls = Array.from(new Set(ALL_OTHER_IDS.map((id) => CHARACTERS[id].avatarImg).filter(Boolean)));
+  const uniqueUrls = Array.from(new Set([...avatarUrls, ending.artImage].filter(Boolean)));
+  const loadedMap = {};
+  await Promise.all(
+    uniqueUrls.map(async (u) => {
+      loadedMap[u] = await loadImage(u);
+    })
+  );
+
+  // ===== TOP HEADER (y: 55..295) =====
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 28px "Inter", "Noto Sans TC", sans-serif';
+  ctx.font = '600 26px "Inter", "Noto Sans TC", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('02:15', 70, 76);
+  ctx.fillText('02:15 · 滾得奢 VIP', 72, 82);
   ctx.textAlign = 'right';
-  ctx.fillText('5G · ⚡ 5%', W - 70, 76);
+  ctx.fillText('5G · ⚡ 5%', W - 72, 82);
 
-  // Title banner
   ctx.textAlign = 'center';
   ctx.fillStyle = ending.color;
   ctx.font = '800 30px "Inter", "Noto Sans TC", sans-serif';
-  ctx.fillText(`結局 ${ending.code} · 已收集 ${unlockedCount} / 6`, W / 2, 165);
+  ctx.fillText(`結局 ${ending.code} · 已收集 ${unlockedCount} / 6`, W / 2, 146);
 
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '900 54px "Noto Sans TC", sans-serif';
-  ctx.fillText('$8,000 地獄 AA 制', W / 2, 238);
+  ctx.font = '900 56px "Noto Sans TC", sans-serif';
+  ctx.fillText(`《${ending.name}》`, W / 2, 214);
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '700 34px "Noto Sans TC", sans-serif';
-  ctx.fillText('人緣王拆數修羅場 · 官方戰報', W / 2, 290);
+  // Glowing snarky title badge
+  ctx.font = '800 30px "Noto Sans TC", sans-serif';
+  const titleW = Math.min(900, ctx.measureText(ending.snarkyTitle).width + 64);
+  drawRoundedRect(ctx, W / 2 - titleW / 2, 238, titleW, 52, 26);
+  ctx.fillStyle = `${ending.color}28`;
+  ctx.fill();
+  ctx.strokeStyle = `${ending.color}bb`;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillText(ending.snarkyTitle, W / 2, 275);
 
-  // Oil-stained thermal receipt body
-  const rx = 86;
-  const ry = 350;
-  const rw = W - 172;
-  const rh = 1355;
+  // ===== CENTER HERO ANIME ILLUSTRATION (x: 68, y: 318, w: 944, h: 630) =====
+  const ax = 68;
+  const ay = 318;
+  const aw = 944;
+  const ah = 630;
+
+  ctx.save();
+  drawRoundedRect(ctx, ax, ay, aw, ah, 28);
+  ctx.clip();
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(ax, ay, aw, ah);
+  const heroImg = loadedMap[ending.artImage];
+  if (heroImg) {
+    drawImageCover(ctx, heroImg, ax, ay, aw, ah);
+  }
+  // Subtle bottom gradient vignette so edge merges luxuriously
+  const vig = ctx.createLinearGradient(0, ay + ah - 130, 0, ay + ah);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(ax, ay, aw, ah);
+  ctx.restore();
+
+  drawRoundedRect(ctx, ax, ay, aw, ah, 28);
+  ctx.strokeStyle = `${ending.color}cc`;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // ===== THERMAL RECEIPT / REAL DYNAMIC STATS PANEL (x: 68, y: 974, w: 944, h: 800) =====
+  const rx = 68;
+  const ry = 974;
+  const rw = 944;
+  const rh = 800;
 
   ctx.fillStyle = '#faf7f0';
   ctx.fillRect(rx, ry, rw, rh);
-  drawJaggedEdge(ctx, rx, ry, rw, 28, 22, true);
-  drawJaggedEdge(ctx, rx, ry + rh, rw, 28, 22, false);
+  drawJaggedEdge(ctx, rx, ry, rw, 30, 18, true);
+  drawJaggedEdge(ctx, rx, ry + rh, rw, 30, 18, false);
 
   // Satay chili oil splatters scaled to chiliOilCount
   const stains = [
-    { x: rx + 130, y: ry + 260, r: 85, alpha: 0.14 },
-    { x: rx + rw - 110, y: ry + 780, r: 105, alpha: 0.16 },
+    { x: rx + 120, y: ry + 180, r: 75, alpha: 0.12 },
+    { x: rx + rw - 110, y: ry + 560, r: 90, alpha: 0.14 },
   ];
   if (chiliOilCount >= 1) {
-    stains.push({ x: rx + rw - 170, y: ry + 190, r: 130, alpha: 0.28 });
-    stains.push({ x: rx + 210, y: ry + 640, r: 90, alpha: 0.22 });
+    stains.push({ x: rx + rw - 150, y: ry + 150, r: 120, alpha: 0.28 });
+    stains.push({ x: rx + 210, y: ry + 480, r: 85, alpha: 0.2 });
   }
   if (chiliOilCount >= 2) {
-    stains.push({ x: rx + rw / 2, y: ry + 480, r: 220, alpha: 0.32 });
-    stains.push({ x: rx + 170, y: ry + 1020, r: 140, alpha: 0.26 });
+    stains.push({ x: rx + rw / 2, y: ry + 320, r: 190, alpha: 0.3 });
   }
   for (const s of stains) {
     const sg = ctx.createRadialGradient(s.x, s.y, s.r * 0.15, s.x, s.y, s.r);
@@ -142,49 +204,19 @@ export async function generateBattleCardDataUrl({
     ctx.fill();
   }
 
-  // Receipt store header
-  ctx.fillStyle = '#1c1917';
-  ctx.textAlign = 'center';
-  ctx.font = '900 42px "Noto Sans TC", sans-serif';
-  ctx.fillText('滾得奢 PRIVATE HOTPOT', W / 2, ry + 86);
-  ctx.fillStyle = '#57534e';
-  ctx.font = '600 24px "JetBrains Mono", monospace';
-  ctx.fillText('CWB VIP ROOM · TOTAL $8,000.00', W / 2, ry + 128);
-
-  // Dashed divider
-  ctx.strokeStyle = '#a8a29e';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([12, 10]);
-  ctx.beginPath();
-  ctx.moveTo(rx + 48, ry + 166);
-  ctx.lineTo(rx + rw - 48, ry + 166);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Ending title stamp
-  drawRoundedRect(ctx, rx + 70, ry + 206, rw - 140, 122, 18);
-  ctx.fillStyle = '#1c1917';
-  ctx.fill();
-
-  ctx.fillStyle = ending.color;
-  ctx.font = '800 28px "Noto Sans TC", sans-serif';
-  ctx.fillText('獲得毒舌稱號', W / 2, ry + 252);
-  ctx.fillStyle = '#faf7f0';
-  ctx.font = '900 44px "Noto Sans TC", sans-serif';
-  ctx.fillText(ending.snarkyTitle, W / 2, ry + 304);
-
-  // Net Profit / Net Loss Big Metric
-  const deltaFromFair = 1000 - netCost; // >0 means saved/profited vs $1,000 fair share
+  // Net cost headline
+  const deltaFromFair = 1000 - netCost;
   const isGain = deltaFromFair >= 0;
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#57534e';
-  ctx.font = '700 28px "Noto Sans TC", sans-serif';
-  ctx.fillText('最終淨支出 vs 公平價 ($1,000)', W / 2, ry + 402);
+  ctx.font = '800 24px "Noto Sans TC", sans-serif';
+  ctx.fillText('最終淨支出 vs 公平價 ($1,000)', W / 2, ry + 56);
 
   ctx.fillStyle = isGain ? '#059669' : '#dc2626';
-  ctx.font = '900 108px "JetBrains Mono", monospace';
-  ctx.fillText(`$${Math.round(netCost).toLocaleString()}`, W / 2, ry + 516);
+  ctx.font = '900 84px "JetBrains Mono", monospace';
+  ctx.fillText(`$${Math.round(netCost).toLocaleString()}`, W / 2, ry + 140);
 
-  ctx.font = '800 34px "Noto Sans TC", sans-serif';
+  ctx.font = '800 28px "Noto Sans TC", sans-serif';
   ctx.fillText(
     isGain
       ? netCost <= 0
@@ -192,45 +224,12 @@ export async function generateBattleCardDataUrl({
         : `✅ 比公平價慳咗 $${Math.round(deltaFromFair).toLocaleString()}`
       : `💀 比公平價硬蝕 -$${Math.abs(Math.round(deltaFromFair)).toLocaleString()}`,
     W / 2,
-    ry + 576
+    ry + 186
   );
 
-  // Ending Name
-  ctx.fillStyle = '#1c1917';
-  ctx.font = '900 36px "Noto Sans TC", sans-serif';
-  ctx.fillText(`《${ending.name}》`, W / 2, ry + 650);
-
-  // Divider
-  ctx.strokeStyle = '#a8a29e';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(rx + 48, ry + 694);
-  ctx.lineTo(rx + rw - 48, ry + 694);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // 3 Butterfly Effect Sins
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#9a3412';
-  ctx.font = '900 30px "Noto Sans TC", sans-serif';
-  ctx.fillText('本局蝴蝶效應罪狀 / 戰績', rx + 56, ry + 754);
-
-  let cursorY = ry + 812;
-  sins.slice(0, 3).forEach((sin, idx) => {
-    ctx.fillStyle = '#1c1917';
-    ctx.font = '700 30px "Noto Sans TC", sans-serif';
-    const lines = wrapText(ctx, `${idx + 1}. ${sin}`, rw - 116);
-    lines.forEach((line) => {
-      ctx.fillText(line, rx + 56, cursorY);
-      cursorY += 42;
-    });
-    cursorY += 18;
-  });
-
-  // Mini stat bar
-  const statY = ry + 1055;
-  drawRoundedRect(ctx, rx + 48, statY, rw - 96, 128, 16);
+  // 4-metric bar
+  const statY = ry + 214;
+  drawRoundedRect(ctx, rx + 40, statY, rw - 80, 96, 16);
   ctx.fillStyle = '#efeae0';
   ctx.fill();
 
@@ -240,36 +239,67 @@ export async function generateBattleCardDataUrl({
     { label: '和平值', val: `${Math.round(peace)}` },
     { label: '最高心寒', val: `${Math.round(maxChill)}%` },
   ];
-  const colW = (rw - 96) / 4;
-  ctx.textAlign = 'center';
+  const colW = (rw - 80) / 4;
   stats.forEach((st, i) => {
-    const cx = rx + 48 + colW * i + colW / 2;
+    const cx = rx + 40 + colW * i + colW / 2;
     ctx.fillStyle = '#78716c';
-    ctx.font = '700 22px "Noto Sans TC", sans-serif';
-    ctx.fillText(st.label, cx, statY + 46);
+    ctx.font = '700 20px "Noto Sans TC", sans-serif';
+    ctx.fillText(st.label, cx, statY + 34);
     ctx.fillStyle = '#1c1917';
-    ctx.font = '800 30px "JetBrains Mono", monospace';
-    ctx.fillText(st.val, cx, statY + 94);
+    ctx.font = '800 28px "JetBrains Mono", monospace';
+    ctx.fillText(st.val, cx, statY + 74);
   });
 
-  // 7 suspect anime portrait avatars (cached unique loads)
-  const avatarUrls = Array.from(new Set(ALL_OTHER_IDS.map((id) => CHARACTERS[id].avatarImg).filter(Boolean)));
-  const loadedMap = {};
-  await Promise.all(
-    avatarUrls.map(async (u) => {
-      loadedMap[u] = await loadImage(u);
-    })
-  );
+  // Ending signature quote
+  if (ending.quote) {
+    ctx.fillStyle = '#1c1917';
+    ctx.font = '900 26px "Noto Sans TC", sans-serif';
+    const qLines = wrapText(ctx, ending.quote, rw - 96);
+    let qy = ry + 356;
+    qLines.slice(0, 2).forEach((line) => {
+      ctx.fillText(line, W / 2, qy);
+      qy += 34;
+    });
+  }
 
-  const avY = ry + 1252;
-  const avR = 34;
-  const spacing = 62;
+  // Dashed divider
+  ctx.strokeStyle = '#a8a29e';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(rx + 40, ry + 412);
+  ctx.lineTo(rx + rw - 40, ry + 412);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 3 Butterfly Effect Sins
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#9a3412';
+  ctx.font = '900 24px "Noto Sans TC", sans-serif';
+  ctx.fillText('本局蝴蝶效應罪狀 / 戰績', rx + 48, ry + 454);
+
+  let cursorY = ry + 494;
+  sins.slice(0, 3).forEach((sin, idx) => {
+    ctx.fillStyle = '#1c1917';
+    ctx.font = '700 23px "Noto Sans TC", sans-serif';
+    const lines = wrapText(ctx, `${idx + 1}. ${sin}`, rw - 96);
+    lines.slice(0, 2).forEach((line) => {
+      ctx.fillText(line, rx + 48, cursorY);
+      cursorY += 32;
+    });
+    cursorY += 10;
+  });
+
+  // 7 suspect circular anime portraits
+  const avY = ry + 706;
+  const avR = 32;
+  const spacing = 64;
   const startX = W / 2 - ((ALL_OTHER_IDS.length - 1) * spacing) / 2;
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#78716c';
   ctx.font = '800 18px "Noto Sans TC", sans-serif';
-  ctx.fillText('今夜 7 位找數疑犯', W / 2, ry + 1206);
+  ctx.fillText('今夜 7 位找數疑犯', W / 2, ry + 662);
 
   ALL_OTHER_IDS.forEach((cid, i) => {
     const ch = CHARACTERS[cid];
@@ -305,12 +335,12 @@ export async function generateBattleCardDataUrl({
   });
 
   // Faux thermal barcode
-  const bcY = ry + 1300;
+  const bcY = ry + 754;
   let bx = rx + 110;
   ctx.fillStyle = '#1c1917';
   for (let i = 0; i < 64; i += 1) {
-    const w = (i * 7 + chiliOilCount * 3) % 4 === 0 ? 8 : (i % 3 === 0 ? 4 : 2);
-    ctx.fillRect(bx, bcY, w, 32);
+    const w = (i * 7 + chiliOilCount * 3) % 4 === 0 ? 8 : i % 3 === 0 ? 4 : 2;
+    ctx.fillRect(bx, bcY, w, 24);
     bx += w + ((i * 3) % 5) + 3;
     if (bx > rx + rw - 110) break;
   }
@@ -319,7 +349,7 @@ export async function generateBattleCardDataUrl({
   ctx.textAlign = 'center';
   ctx.fillStyle = '#94a3b8';
   ctx.font = '700 26px "Noto Sans TC", sans-serif';
-  ctx.fillText('截圖挑戰你班偽閨蜜 · SplitEasy 地獄修羅場', W / 2, 1790);
+  ctx.fillText('截圖挑戰你班偽閨蜜 · $8,000 地獄 AA 制', W / 2, 1842);
 
   return canvas.toDataURL('image/png');
 }

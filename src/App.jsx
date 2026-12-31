@@ -116,6 +116,7 @@ export default function App() {
 
   // Ending & report state
   const [activeEndingId, setActiveEndingId] = useState('fake_best_actor');
+  const [replayEndingId, setReplayEndingId] = useState(null);
   const [runSummary, setRunSummary] = useState({
     netCost: 1000,
     totalCollected: 0,
@@ -276,6 +277,7 @@ export default function App() {
       const updated = saveUnlockedEnding(endingId, { netCost: summary.netCost });
       setCollection(updated);
       setGalleryMode(false);
+      setReplayEndingId(null);
       setPhase('ending_cinema');
     },
     [clearAllTimers, billState.shares.you]
@@ -406,6 +408,7 @@ export default function App() {
     setHudSlamming(false);
     setShowStartStamp(false);
     setGalleryMode(false);
+    setReplayEndingId(null);
   }, [clearAllTimers]);
 
   // Seamless handoff from 4-stage IntroSequence into Beat 0 of the main game
@@ -979,19 +982,25 @@ export default function App() {
         />
       )}
 
-      {/* 15s Phone Fast-Forward Ending Cinema */}
+      {/* 10s Motion Comic Ending Cinema */}
       {phase === 'ending_cinema' && (
         <EndingCinema
-          ending={activeEnding}
-          epilogues={butterflyData.epilogues}
-          onFinish={() => setPhase('report_card')}
+          ending={replayEndingId ? ENDINGS[replayEndingId] || activeEnding : activeEnding}
+          epilogues={
+            !replayEndingId || replayEndingId === activeEndingId ? butterflyData.epilogues : []
+          }
+          onFinish={() => {
+            setReplayEndingId(null);
+            setPhase('report_card');
+          }}
         />
       )}
 
-      {/* 9:16 Shareable Battle Report Card + Endings Gallery */}
+      {/* 9:16 Shareable Battle Report Card + 2x3 Visual Endings Gallery */}
       {phase === 'report_card' && (
         <BattleReportCard
           ending={activeEnding}
+          actualRunEndingId={galleryMode ? null : activeEndingId}
           netCost={galleryMode ? (collection[activeEndingId]?.lastNetCost ?? 1000) : runSummary.netCost}
           totalCollected={runSummary.totalCollected}
           receiptSaleFee={runSummary.receiptSaleFee}
@@ -1000,6 +1009,10 @@ export default function App() {
           chiliOilCount={chiliOilCount}
           sins={butterflyData.sins}
           collection={collection}
+          onWatchEnding={(eid) => {
+            setReplayEndingId(eid);
+            setPhase('ending_cinema');
+          }}
           onReplay={() => {
             resetGameState();
             setPhase('intro');

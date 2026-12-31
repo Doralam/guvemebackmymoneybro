@@ -9,6 +9,9 @@ export const ENDINGS = {
     snarkyTitle: '中環冷血收數女王／帝',
     color: '#f59e0b',
     accentBg: 'linear-gradient(135deg, #451a03 0%, #7f1d1d 55%, #090d16 100%)',
+    artImage: '/assets/endings/ending_1_art.webp',
+    fullImage: '/assets/endings/ending_1.jpg',
+    quote: '「錢我收足，群組炸熟。友誼咩嚟？能醫肚嗎？」',
     unlockHint: '成功收齊 7 人過數（和平 > 0 且心寒 ≥ 60%），喺最後 3 秒撳下轉發截圖再退谷掣',
     isHidden: true,
     scenes: [
@@ -55,6 +58,9 @@ export const ENDINGS = {
     snarkyTitle: '爽完一秒・卡數爆煲',
     color: '#ef4444',
     accentBg: 'linear-gradient(135deg, #450a0a 0%, #1e1b4b 60%, #090d16 100%)',
+    artImage: '/assets/endings/ending_2_art.webp',
+    fullImage: '/assets/endings/ending_2.jpg',
+    quote: '「成個 Threads 幫我吃瓜，但下個月卡數……」',
     unlockHint: '未收齊錢前撳下右下角【核爆攬炒】掣，或心寒 ≥ 70% 長撳 1.5 秒破防真心話',
     scenes: [
       {
@@ -99,6 +105,9 @@ export const ENDINGS = {
     snarkyTitle: '雙藍剔處刑代表',
     color: '#38bdf8',
     accentBg: 'linear-gradient(135deg, #0c4a6e 0%, #0f172a 60%, #020617 100%)',
+    artImage: '/assets/endings/ending_3_art.webp',
+    fullImage: '/assets/endings/ending_3.jpg',
+    quote: '「全世界靜咗 10 秒……跟住我就被 Kick 咗。」',
     unlockHint: 'Send 錯谷 4 秒收回失敗（冇 Ceci 救駕），或表面和平值跌到 0',
     scenes: [
       {
@@ -142,6 +151,9 @@ export const ENDINGS = {
     snarkyTitle: '零蝕兼倒賺精算師',
     color: '#10b981',
     accentBg: 'linear-gradient(135deg, #064e3b 0%, #0f172a 60%, #042f2e 100%)',
+    artImage: '/assets/endings/ending_4_art.webp',
+    fullImage: '/assets/endings/ending_4.jpg',
+    quote: '「友誼只值九毫子，公司公數先係 Bestie。」',
     unlockHint: '成功收數兼賣正本收據畀 Hayden，令最終淨支出 ≤ $1,000',
     scenes: [
       {
@@ -185,6 +197,9 @@ export const ENDINGS = {
     snarkyTitle: '慈善總裁・自己乾塘',
     color: '#64748b',
     accentBg: 'linear-gradient(135deg, #1e293b 0%, #0f172a 65%, #020617 100%)',
+    artImage: '/assets/endings/ending_5_art.webp',
+    fullImage: '/assets/endings/ending_5.jpg',
+    quote: '「你用實金買咗一晚和平，佢哋確認咗你好恰。」',
     unlockHint: '成功收數但做爛好人硬食太多差額（最終淨支出 > $1,800）',
     scenes: [
       {
@@ -229,6 +244,9 @@ export const ENDINGS = {
     snarkyTitle: '金像獎最佳和事佬',
     color: '#a78bfa',
     accentBg: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 60%, #090d16 100%)',
+    artImage: '/assets/endings/ending_6_art.webp',
+    fullImage: '/assets/endings/ending_6.jpg',
+    quote: '「保住咗 7 個朋友，但失去咗做人嘅權利。」',
     unlockHint: '和平值 > 0、零反面兼控制到最終淨支出 ≤ $1,800',
     scenes: [
       {
