@@ -12,6 +12,7 @@ export default function StatusBarHud({
   onOpenReceipt,
   showNuke = false,
   onNuke,
+  slamIn = false,
 }) {
   const lowBat = battery <= 10;
   const peaceDanger = peace <= 30;
@@ -19,7 +20,11 @@ export default function StatusBarHud({
 
   return (
     <>
-      <div className="safe-pt shrink-0 bg-[#111b21]/95 backdrop-blur-md border-b border-white/10 z-30">
+      <div
+        className={`safe-pt shrink-0 bg-[#111b21]/95 backdrop-blur-md border-b border-white/10 z-30 ${
+          slamIn ? 'anim-hud-slam' : ''
+        }`}
+      >
         {/* Row 1: iOS Status Bar */}
         <div className="flex items-center justify-between px-4 h-7 text-[11px] font-semibold text-slate-200">
           <div className="flex items-center gap-2">

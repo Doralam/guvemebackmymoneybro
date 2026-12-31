@@ -174,6 +174,89 @@ textarea {
   50% { background-color: rgba(220, 38, 38, 0.58); }
 }
 
+@keyframes bill-drop {
+  0% { opacity: 0; transform: translateY(-90px) scale(0.88) rotate(-3deg); }
+  62% { opacity: 1; transform: translateY(8px) scale(1.02) rotate(1.2deg); }
+  78% { transform: translateY(-3px) scale(0.99) rotate(-0.8deg); }
+  90% { transform: translateY(2px) rotate(0.4deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+@keyframes flee-right {
+  0% { opacity: 0; transform: translateX(0) scale(0.8); }
+  18% { opacity: 1; transform: translateX(0) scale(1); }
+  62% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(170%) rotate(15deg) scale(0.88); }
+}
+
+@keyframes flee-left {
+  0% { opacity: 0; transform: translateX(0) scale(0.8); }
+  18% { opacity: 1; transform: translateX(0) scale(1); }
+  62% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-170%) rotate(-15deg) scale(0.88); }
+}
+
+@keyframes flee-fall90 {
+  0% { opacity: 0; transform: rotate(0deg) scale(0.82); }
+  18% { opacity: 1; transform: rotate(0deg) scale(1); }
+  58% { opacity: 1; transform: rotate(0deg) scale(1); }
+  100% { opacity: 0.25; transform: rotate(90deg) translateY(38px) scale(0.92); }
+}
+
+@keyframes flee-down {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  18% { opacity: 1; transform: translateY(0) scale(1); }
+  62% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(210%) scale(0.86); }
+}
+
+@keyframes flee-up {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  18% { opacity: 1; transform: translateY(0) scale(1); }
+  62% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-210%) scale(0.86); }
+}
+
+@keyframes receipt-extrude {
+  0% { transform: translateY(96%); opacity: 0.4; }
+  100% { transform: translateY(0%); opacity: 1; }
+}
+
+@keyframes phone-lift-3d {
+  0% {
+    opacity: 0.15;
+    transform: perspective(900px) rotateX(48deg) translateY(88px) scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(900px) rotateX(-3deg) translateY(-4px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes lockscreen-up {
+  0% { transform: translateY(0%); opacity: 1; }
+  100% { transform: translateY(-108%); opacity: 0.3; }
+}
+
+@keyframes hud-slam-down {
+  0% { transform: translateY(-110%); opacity: 0; }
+  68% { transform: translateY(7px); opacity: 1; }
+  85% { transform: translateY(-2px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes stamp-slam {
+  0% { opacity: 0; transform: scale(2.5) rotate(-20deg); }
+  22% { opacity: 1; transform: scale(0.96) rotate(-10deg); }
+  34% { opacity: 1; transform: scale(1.04) rotate(-11.5deg); }
+  78% { opacity: 1; transform: scale(1) rotate(-11deg); }
+  100% { opacity: 0; transform: scale(1.08) rotate(-11deg); }
+}
+
 .anim-shake-light { animation: shake-light 0.22s linear infinite; }
 .anim-shake-hard { animation: shake-hard 0.28s linear infinite; }
 .anim-pulse-crimson { animation: pulse-crimson 1.4s ease-in-out infinite; }
@@ -185,6 +268,17 @@ textarea {
 .anim-blink-red { animation: blink-red 0.9s ease-in-out infinite; }
 .anim-handle-glow { animation: handle-glow 1.8s ease-in-out infinite; }
 .anim-qte-flash { animation: qte-flash 0.55s ease-in-out infinite; }
+.anim-bill-drop { animation: bill-drop 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-flee-right { animation: flee-right 1.45s cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+.anim-flee-left { animation: flee-left 1.45s cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+.anim-flee-fall90 { animation: flee-fall90 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-flee-down { animation: flee-down 1.45s cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+.anim-flee-up { animation: flee-up 1.45s cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+.anim-receipt-extrude { animation: receipt-extrude 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+.anim-phone-lift { animation: phone-lift-3d 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-lockscreen-up { animation: lockscreen-up 0.52s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.anim-hud-slam { animation: hud-slam-down 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-stamp-slam { animation: stamp-slam 1.18s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 .typing-dot:nth-child(1) { animation: typing-dot 1.2s infinite 0s; }
 .typing-dot:nth-child(2) { animation: typing-dot 1.2s infinite 0.2s; }

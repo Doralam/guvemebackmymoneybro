@@ -11,7 +11,7 @@ export default function PhoneFrame({
 }) {
   // Interpolate background smoothly from dark WhatsApp charcoal (#0B141A) -> oppressive deep blue (#030816)
   const bgStyle = isOpening
-    ? { background: '#f7f5f0' }
+    ? { background: '#090b10' }
     : chill >= 80
       ? { background: 'linear-gradient(180deg, #040919 0%, #060b1d 55%, #02050d 100%)' }
       : chill >= 50

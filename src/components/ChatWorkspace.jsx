@@ -278,6 +278,7 @@ export default function ChatWorkspace({
             const sender = getDisplayChar(msg.sender, yoyoRevealed);
 
             if (isMe) {
+              const tickColor = msg.ticks === 'gray' ? '#94a3b8' : '#53BDEB';
               return (
                 <div key={msg.id} className="flex justify-end anim-msg-pop">
                   <div
@@ -287,10 +288,13 @@ export default function ChatWorkspace({
                         : 'bg-[#005c4b] text-[#e9edef]'
                     }`}
                   >
+                    {msg.type === 'image' && msg.evidenceType && (
+                      <EvidencePhoto type={msg.evidenceType} />
+                    )}
                     <p className="text-[13px] leading-[1.45] whitespace-pre-wrap">{msg.text}</p>
                     <div className="flex items-center justify-end gap-1 mt-1 text-[9.5px] text-emerald-100/75">
                       <span className="font-mono-num">{msg.time}</span>
-                      <CheckCheck className="w-3 h-3 text-sky-300" />
+                      <CheckCheck className="w-3.5 h-3.5" style={{ color: tickColor }} />
                     </div>
                   </div>
                 </div>

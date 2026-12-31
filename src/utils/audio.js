@@ -169,6 +169,42 @@ export function playHeartbeatBeat() {
   playTone(54, 0.18, { type: 'sine', gain: 0.08, delay: 0.18, freqEnd: 34 });
 }
 
+export function playSwooshPop(index = 0) {
+  const base = 360 + (index % 5) * 90;
+  playTone(base, 0.12, { type: 'sine', gain: 0.045, freqEnd: base * 1.9 });
+  playNoiseBurst(0.11, { freq: 1400 + index * 240, q: 1.4, gain: 0.045, delay: 0.01 });
+}
+
+export function playPosBeep() {
+  playTone(2480, 0.24, { type: 'sine', gain: 0.095, delay: 0 });
+  playTone(2480, 0.22, { type: 'triangle', gain: 0.035, delay: 0 });
+}
+
+export function playReceiptPrint() {
+  for (let i = 0; i < 5; i += 1) {
+    playNoiseBurst(0.065, { freq: 2900 + i * 160, q: 2.4, gain: 0.055, delay: i * 0.105, type: 'bandpass' });
+    playTone(420 + (i % 2) * 55, 0.045, { type: 'square', gain: 0.012, delay: i * 0.105 });
+  }
+}
+
+export function playHeartacheThud() {
+  playTone(90, 0.55, { type: 'sine', gain: 0.16, freqEnd: 32 });
+  playTone(65, 0.65, { type: 'triangle', gain: 0.06, delay: 0.04, freqEnd: 28 });
+  playTone(523.25, 0.32, { type: 'sine', gain: 0.025, delay: 0.02, freqEnd: 466.16 });
+}
+
+export function playFaceIdUnlock() {
+  playTone(987.77, 0.09, { type: 'sine', gain: 0.045, delay: 0 });
+  playTone(1318.51, 0.16, { type: 'sine', gain: 0.05, delay: 0.075 });
+  playNoiseBurst(0.035, { freq: 3800, q: 3.0, gain: 0.025, delay: 0.06, type: 'highpass' });
+}
+
+export function playStampSlam() {
+  playTone(145, 0.26, { type: 'sine', gain: 0.18, freqEnd: 38 });
+  playTone(96, 0.22, { type: 'triangle', gain: 0.09, delay: 0.01, freqEnd: 30 });
+  playNoiseBurst(0.14, { freq: 1100, q: 0.9, gain: 0.11, type: 'bandpass' });
+}
+
 function stopAtmosphere() {
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);

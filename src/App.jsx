@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PhoneFrame from './components/PhoneFrame';
-import OpeningSplitEasy from './components/OpeningSplitEasy';
+import IntroSequence from './components/IntroSequence';
 import StatusBarHud from './components/StatusBarHud';
 import NotificationBanner from './components/NotificationBanner';
 import ChatWorkspace from './components/ChatWorkspace';
@@ -25,10 +25,10 @@ import {
   playChiliSizzle,
   playGlassCrack,
   playMessageSent,
+  playStampSlam,
   playWhatsAppDing,
   setAtmosphere,
   setMuted,
-  unlockAudio,
   vibrate,
 } from './utils/audio';
 import {
@@ -67,7 +67,7 @@ function clamp(n, min, max) {
 }
 
 export default function App() {
-  const [phase, setPhase] = useState('opening'); // 'opening' | 'shattering' | 'playing' | 'qte' | 'boss72h' | 'ending_cinema' | 'report_card'
+  const [phase, setPhase] = useState('intro'); // 'intro' | 'playing' | 'qte' | 'boss72h' | 'ending_cinema' | 'report_card'
   const [muted, setMutedState] = useState(() => isMuted());
   const [collection, setCollection] = useState(() => loadEndingCollection());
   const [galleryMode, setGalleryMode] = useState(false);
@@ -109,6 +109,8 @@ export default function App() {
   const [hardShake, setHardShake] = useState(false);
   const [cracked, setCracked] = useState(false);
   const [nukeConfirm, setNukeConfirm] = useState(false);
+  const [hudSlamming, setHudSlamming] = useState(false);
+  const [showStartStamp, setShowStartStamp] = useState(false);
 
   // Ending & report state
   const [activeEndingId, setActiveEndingId] = useState('fake_best_actor');
@@ -315,6 +317,7 @@ export default function App() {
       }
 
       const visibleMsgs = (beat.messages || []).filter((m) => {
+        if (m.id === 'm0_sys') return false;
         if (m.onlyIfFlag) return Boolean(latestFlags[m.onlyIfFlag]);
         return true;
       });
@@ -369,25 +372,88 @@ export default function App() {
     setHardShake(false);
     setCracked(false);
     setNukeConfirm(false);
+    setHudSlamming(false);
+    setShowStartStamp(false);
     setGalleryMode(false);
   }, [clearAllTimers]);
 
-  // Opening SplitEasy -> shatter into midnight WhatsApp hellscape
-  const handleStartFromOpening = () => {
-    unlockAudio();
-    playGlassCrack();
-    vibrate([90, 40, 140]);
-    setPhase('shattering');
-    setCracked(true);
-    setHardShake(true);
+  // Seamless handoff from 4-stage IntroSequence into Beat 0 of the main game
+  const handleIntroComplete = ({ skipped, openingChoice, preMessages }) => {
+    clearAllTimers();
+    setMessagesByChat({
+      ...EMPTY_MESSAGES,
+      main: preMessages || [],
+    });
+    setActiveChatId('main');
+    setClock('23:31');
+    setBattery(22);
+    setBoscoSober(15);
+    setBeatIndex(0);
+    setBeatReady(false);
+
+    if (openingChoice?.peaceDelta) {
+      setPeace((p) => clamp(p + openingChoice.peaceDelta, 0, 100));
+    }
+    if (openingChoice?.chillDelta) {
+      bumpChill(openingChoice.chillDelta);
+    }
+
+    setPhase('playing');
+
+    if (!skipped) {
+      setHudSlamming(true);
+      setShowStartStamp(true);
+      setHardShake(true);
+      playStampSlam();
+      vibrate([60, 30, 90]);
+
+      schedule(() => setHardShake(false), 420);
+      schedule(() => setHudSlamming(false), 550);
+      schedule(() => setShowStartStamp(false), 1250);
+    }
+
+    // Fire Beat 0 (Bianca birthday-exempt reply flows straight under player's $8,000 message)
+    schedule(() => {
+      loadBeatIntoChat(0, INITIAL_FLAGS);
+    }, skipped ? 120 : 520);
+
+    // Follow up with teaser push notifications for pilates & japan private groups
+    schedule(() => {
+      if (phaseRef.current !== 'playing') return;
+      setUnlockedChats((prev) => Array.from(new Set([...prev, 'pilates', 'japan'])));
+      appendMessages('pilates', [
+        {
+          id: 'teaser_pilates_0',
+          sender: 'ceci',
+          time: '23:32',
+          text: '喂你哋見到頭先張單未……我真係頂 Bianca 唔順 👀',
+        },
+      ]);
+      playWhatsAppDing();
+      showToast({
+        chatId: 'pilates',
+        title: '🧘🏻‍♀️ pilates & matcha 🍵',
+        body: 'Ceci：喂你哋見到頭先張單未……我真係頂 Bianca 唔順 👀',
+      });
+    }, skipped ? 950 : 2100);
 
     schedule(() => {
+      if (phaseRef.current !== 'playing') return;
+      appendMessages('japan', [
+        {
+          id: 'teaser_japan_0',
+          sender: 'bianca',
+          time: '23:33',
+          text: 'Btw 陣間唔好喺大谷講呀，Queena 頭先飲清酒飲到好似開水喉咁…',
+        },
+      ]);
       playWhatsAppDing();
-      setHardShake(false);
-      setCracked(false);
-      setPhase('playing');
-      loadBeatIntoChat(0, INITIAL_FLAGS);
-    }, 680);
+      showToast({
+        chatId: 'japan',
+        title: '去日本未 🇯🇵✈️',
+        body: 'Bianca：Queena 頭先飲清酒飲到好似開水喉咁…',
+      });
+    }, skipped ? 1900 : 4500);
   };
 
   const handleSelectChat = (chatId) => {
@@ -692,17 +758,16 @@ export default function App() {
   return (
     <PhoneFrame
       chill={chill}
-      isOpening={phase === 'opening' || phase === 'shattering'}
+      isOpening={phase === 'intro'}
       shaking={shaking}
       hardShake={hardShake}
       cracked={cracked}
       muted={muted}
     >
-      {/* Opening Muji disguise */}
-      {(phase === 'opening' || phase === 'shattering') && (
-        <OpeningSplitEasy
-          onStart={handleStartFromOpening}
-          shattering={phase === 'shattering'}
+      {/* 4-Stage Cinematic Interactive Intro Sequence */}
+      {phase === 'intro' && (
+        <IntroSequence
+          onComplete={handleIntroComplete}
           unlockedCount={unlockedCount}
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -732,7 +797,22 @@ export default function App() {
             }}
             showNuke={phase === 'playing' && chill >= 80}
             onNuke={() => setNukeConfirm(true)}
+            slamIn={hudSlamming}
           />
+
+          {/* Tilted arcade opening stamp overlay */}
+          {showStartStamp && (
+            <div className="pointer-events-none absolute inset-0 z-[84] flex items-center justify-center">
+              <div className="anim-stamp-slam px-6 py-3 rounded-xl border-[4px] border-red-400 bg-gradient-to-br from-red-900/95 via-rose-800/95 to-amber-900/90 shadow-[0_0_40px_rgba(220,38,38,0.85)]">
+                <div className="text-[11px] font-black tracking-[0.28em] text-amber-300 text-center uppercase">
+                  GAME START · $8,000
+                </div>
+                <div className="text-[32px] font-black tracking-wider text-white leading-tight drop-shadow">
+                  修羅場開始！
+                </div>
+              </div>
+            </div>
+          )}
 
           <NotificationBanner
             notification={toast}
@@ -876,7 +956,7 @@ export default function App() {
           collection={collection}
           onReplay={() => {
             resetGameState();
-            setPhase('opening');
+            setPhase('intro');
           }}
         />
       )}
