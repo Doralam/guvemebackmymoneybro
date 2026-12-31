@@ -666,14 +666,13 @@ export function playMessageSent() {
   playNoiseBurst(0.08, { freq: 2400, q: 1.4, gain: 0.14, type: 'bandpass' });
 }
 
-// Deep, warm movie-trailer cinematic boom + gentle controlled shatter (no harsh screech)
+// Deep, heavy sub-bass cinematic nuke boom (zero high-pitch screech, warm phone-speaker punch)
 export function playGlassCrack() {
-  playTone(115, 0.62, { type: 'sine', gain: 0.52, freqEnd: 34, attack: 0.006 });
-  playTone(185, 0.42, { type: 'triangle', gain: 0.28, freqEnd: 58, attack: 0.005 });
-  playNoiseBurst(0.48, { freq: 620, q: 0.8, gain: 0.34, type: 'lowpass' });
-  playNoiseBurst(0.11, { freq: 1650, q: 1.8, gain: 0.14, delay: 0.02, type: 'bandpass' });
-  playTone(980, 0.24, { type: 'triangle', gain: 0.1, freqEnd: 520, attack: 0.006 });
-  playTone(740, 0.28, { type: 'triangle', gain: 0.09, delay: 0.04, freqEnd: 360, attack: 0.006 });
+  playTone(88, 0.78, { type: 'sine', gain: 0.62, freqEnd: 28, attack: 0.008 });
+  playTone(142, 0.56, { type: 'triangle', gain: 0.36, freqEnd: 44, attack: 0.006 });
+  playTone(68, 0.85, { type: 'sine', gain: 0.42, delay: 0.05, freqEnd: 24, attack: 0.015 });
+  playNoiseBurst(0.62, { freq: 260, q: 0.7, gain: 0.44, type: 'lowpass' });
+  playNoiseBurst(0.45, { freq: 180, q: 0.9, gain: 0.3, delay: 0.06, type: 'lowpass' });
 }
 
 export function playPayMeCoin() {

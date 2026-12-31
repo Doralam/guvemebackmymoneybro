@@ -1711,7 +1711,7 @@ export default function IntroSequence({
       {/* ==================== CLEAN 1-TAP 3D TITLE SPLASH ==================== */}
       {stage === 'title' && (
         <div
-          className={`absolute inset-0 z-[90] flex flex-col justify-between px-5 pt-14 pb-8 transition-opacity duration-300 ${
+          className={`absolute inset-0 z-[90] flex flex-col justify-between px-5 pt-14 pb-14 transition-opacity duration-300 ${
             titleExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
           style={{
@@ -1756,6 +1756,20 @@ export default function IntroSequence({
               </button>
             </div>
           )}
+
+          {/* Bottom-right Buy me a coffee Ko-fi corner link */}
+          <div className="safe-pb absolute bottom-2 right-3 z-[98]">
+            <a
+              id="link-buy-me-coffee"
+              href="https://ko-fi.com/wishyouallthebest"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-amber-300/45 text-[10.5px] font-bold text-amber-200 hover:border-amber-300/80 active:scale-95 transition shadow-lg"
+            >
+              <span>☕ Buy me a coffee</span>
+            </a>
+          </div>
 
           {/* Top Title Cluster (middle kept wide open so all 7 3D seated friends shine!) */}
           <div className="relative z-10 flex flex-col items-center text-center anim-cover-fade-in">
