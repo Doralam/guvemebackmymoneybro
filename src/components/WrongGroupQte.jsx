@@ -13,16 +13,33 @@ export default function WrongGroupQte({ fatalMsg, ceciAlly, onResolved }) {
   const timerRef = useRef(null);
   const silenceRef = useRef(null);
   const doneRef = useRef(false);
+  const resolvedRef = useRef(false);
+  const onResolvedRef = useRef(onResolved);
 
   useEffect(() => {
-    startRef.current = performance.now();
+    onResolvedRef.current = onResolved;
+  }, [onResolved]);
+
+  const safeResolve = (payload) => {
+    if (resolvedRef.current) return;
+    resolvedRef.current = true;
+    onResolvedRef.current(payload);
+  };
+
+  useEffect(() => {
+    let lastTick = performance.now();
+    let elapsedActive = 0;
+    startRef.current = lastTick;
     playQteAlarm();
     vibrate([120, 60, 120]);
 
     timerRef.current = setInterval(() => {
-      if (doneRef.current) return;
-      const elapsed = performance.now() - startRef.current;
-      const rem = Math.max(0, TOTAL_MS - elapsed);
+      const now = performance.now();
+      const dt = Math.min(120, now - lastTick);
+      lastTick = now;
+      if (doneRef.current || (typeof document !== 'undefined' && document.hidden)) return;
+      elapsedActive += dt;
+      const rem = Math.max(0, TOTAL_MS - elapsedActive);
       setRemainingMs(rem);
 
       if (rem <= 0) {
@@ -35,7 +52,7 @@ export default function WrongGroupQte({ fatalMsg, ceciAlly, onResolved }) {
           vibrate([250, 80, 350]);
           setStatus('dead_silence');
           silenceRef.current = setTimeout(() => {
-            onResolved({ outcome: 'fatal' });
+            safeResolve({ outcome: 'fatal' });
           }, 3000);
         }
       }
@@ -67,12 +84,12 @@ export default function WrongGroupQte({ fatalMsg, ceciAlly, onResolved }) {
 
   return (
     <div
-      className={`absolute inset-0 z-[88] flex flex-col justify-between p-5 ${
+      className={`absolute inset-x-0 bottom-0 top-[92px] z-[88] flex flex-col justify-between p-5 ${
         status === 'active' ? 'anim-qte-flash' : 'bg-[#070b12]/95'
       } backdrop-blur-sm`}
     >
       {/* Top alert header */}
-      <div className="pt-8 text-center">
+      <div className="pt-2 text-center">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 text-white text-[11.5px] font-black tracking-wide shadow-lg mb-3">
           <AlertOctagon className="w-4 h-4" />
           <span>大鑊！手滑 SEND 錯咗去 8 人大谷！</span>
@@ -203,7 +220,7 @@ export default function WrongGroupQte({ fatalMsg, ceciAlly, onResolved }) {
           <button
             id="btn-qte-continue"
             type="button"
-            onClick={() => onResolved({ outcome: 'recalled' })}
+            onClick={() => safeResolve({ outcome: 'recalled' })}
             className="w-full py-3.5 rounded-2xl bg-emerald-500 text-[#041410] font-black text-[15px] active:scale-95 transition cursor-pointer"
           >
             執返條命，返去繼續拆數 →
@@ -212,7 +229,7 @@ export default function WrongGroupQte({ fatalMsg, ceciAlly, onResolved }) {
           <button
             id="btn-qte-continue"
             type="button"
-            onClick={() => onResolved({ outcome: 'saved_ceci' })}
+            onClick={() => safeResolve({ outcome: 'saved_ceci' })}
             className="w-full py-3.5 rounded-2xl bg-emerald-500 text-[#041410] font-black text-[15px] active:scale-95 transition cursor-pointer"
           >
             多謝 Ceci 救命，返去繼續 →

@@ -141,7 +141,7 @@ export const STORY_BEATS = [
       {
         id: 'm1_sys',
         type: 'system',
-        text: '你睇住頂部「在場頭像條」— Bianca 唔喺呢個谷。Ceci 兩分鐘前先喺大谷喊住讚佢',
+        text: '你睇住頂部「在場頭像條」— Bianca 唔喺呢個谷。',
       },
       {
         id: 'm1_1',
@@ -217,7 +217,7 @@ export const STORY_BEATS = [
       {
         id: 'm2_sys',
         type: 'system',
-        text: '新群組解鎖：「📈 財自定破產 🍻」＋「去日本未 🇯🇵✈️」＋私訊 Ceci / Queena',
+        text: '新群組解鎖：兄弟谷、去日本未、私訊 Ceci／Queena',
       },
       {
         id: 'm2_1',
@@ -298,7 +298,7 @@ export const STORY_BEATS = [
       {
         id: 'm3_sys',
         type: 'system',
-        text: '你睇見「去日本未」只有你、Bianca 同 Ceci（Queena 唔喺谷）',
+        text: 'Queena 唔喺呢個谷。',
       },
       {
         id: 'm3_1',
@@ -481,7 +481,7 @@ export const STORY_BEATS = [
             id: 'm5_f_2',
             sender: 'queena',
             time: '00:22',
-            text: '…下？邊個咁無聊睇住人食飯呀 😒 算啦最多加 $250 畀你囉，真係計到盡（如果 Bianca 幫口會追多 $100）',
+            text: '…下？邊個咁無聊睇住人食飯呀 😒 算啦最多加 $250 畀你囉，真係計到盡',
           },
         ],
       },
@@ -528,7 +528,7 @@ export const STORY_BEATS = [
       {
         id: 'm6_sys',
         type: 'system',
-        text: '新私訊解鎖：Jayden、陌生號碼 +852 96XX XXXX、Hayden',
+        text: '新私訊：Jayden、陌生號碼、Hayden',
       },
       {
         id: 'm6_1',
@@ -620,7 +620,7 @@ export const STORY_BEATS = [
         draftText: '收到 Yoyo！放心我實幫你保密唔會同 Jayden 講～就咁私下收你 $250 當幫幫手啦 🙈',
         peaceDelta: 3,
         chillDelta: 15,
-        flagUpdates: { yoyoSecretPay: true },
+        flagUpdates: { yoyoSecretPay: true, snitchedToJayden: false, exposedCouple: false },
         disputeUpdates: { couple: 'yoyo_secret' },
         followUpChat: 'dm_yoyo',
         followUpMessages: [
@@ -638,7 +638,7 @@ export const STORY_BEATS = [
         draftText: '（轉身截圖 Send 畀 Jayden）Bro 你條女話偷偷俾 $250 費事你冇面喎…咁你自己搞掂晒 $1,950 定點？',
         peaceDelta: -10,
         chillDelta: 4,
-        flagUpdates: { snitchedToJayden: true, exposedCouple: false },
+        flagUpdates: { yoyoSecretPay: false, snitchedToJayden: true, exposedCouple: false },
         disputeUpdates: { couple: 'snitch_jayden' },
         followUpChat: 'dm_jayden',
         followUpMessages: [
@@ -656,7 +656,7 @@ export const STORY_BEATS = [
         draftText: '唔好意思呀 Yoyo，帳單咁多人望住我唔方便收私下暗盤，都係寫明大家實數最穩陣啦～',
         peaceDelta: -6,
         chillDelta: 6,
-        flagUpdates: { exposedCouple: true },
+        flagUpdates: { yoyoSecretPay: false, snitchedToJayden: false, exposedCouple: true },
         disputeUpdates: { couple: 'expose_real' },
         followUpChat: 'dm_yoyo',
         followUpMessages: [
@@ -862,7 +862,7 @@ export const STORY_BEATS = [
             id: 'm9_f_3',
             sender: 'bosco',
             time: '02:14',
-            text: 'Okok 我合埋眼先…（酒醒進度條仲差少少，希望佢聽朝唔記得計數）',
+            text: 'Okok 我合埋眼先…zzZ',
           },
         ],
       },

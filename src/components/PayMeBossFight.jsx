@@ -9,6 +9,7 @@ export default function PayMeBossFight({
   chiliOilCount,
   peace,
   chill,
+  onPeaceDeltaChange,
   onComplete,
 }) {
   const { shares, yoyoSecretAmount } = billState;
@@ -24,6 +25,7 @@ export default function PayMeBossFight({
   const temptRef = useRef(null);
   const timeoutsRef = useRef([]);
   const finalRef = useRef(false);
+  const busyRef = useRef(false);
   const latestRef = useRef({
     collected: 0,
     receiptSaleFee: 0,
@@ -35,6 +37,14 @@ export default function PayMeBossFight({
   useEffect(() => {
     latestRef.current = { collected, receiptSaleFee, soldReceipt, chaseMethod, peaceDelta };
   }, [collected, receiptSaleFee, soldReceipt, chaseMethod, peaceDelta]);
+
+  useEffect(() => {
+    onPeaceDeltaChange?.(peaceDelta);
+  }, [peaceDelta, onPeaceDeltaChange]);
+
+  useEffect(() => {
+    busyRef.current = false;
+  }, [stage]);
 
   const scheduleBoss = (fn, delay) => {
     const id = setTimeout(fn, delay);
@@ -92,7 +102,6 @@ export default function PayMeBossFight({
       const rem = Math.max(0, 3000 - (performance.now() - start));
       setTemptMs(rem);
       if (rem <= 0) {
-        finalRef.current = true;
         clearInterval(temptRef.current);
         const cur = latestRef.current;
         finishRun(false, cur.collected, cur.receiptSaleFee, cur.soldReceipt, cur.chaseMethod, cur.peaceDelta);
@@ -104,6 +113,7 @@ export default function PayMeBossFight({
   }, [stage]);
 
   function finishRun(postPayNuke, overrideCollected, overrideFee, overrideSold, overrideChase, overridePeaceDelta) {
+    if (finalRef.current) return;
     if (temptRef.current) clearInterval(temptRef.current);
     finalRef.current = true;
     const cur = latestRef.current;
@@ -125,6 +135,8 @@ export default function PayMeBossFight({
   }
 
   function handleRound1(chaseTail) {
+    if (busyRef.current || stage !== 'round1') return;
+    busyRef.current = true;
     playPayMeCoin();
     vibrate(40);
     const gain = chaseTail ? queenaOwed : queenaShaved;
@@ -144,6 +156,8 @@ export default function PayMeBossFight({
   }
 
   function handleRound2(method) {
+    if (busyRef.current || stage !== 'round2') return;
+    busyRef.current = true;
     playPayMeCoin();
     vibrate(50);
     setChaseMethod(method);
@@ -197,6 +211,8 @@ export default function PayMeBossFight({
   }
 
   function handleRound3(action) {
+    if (busyRef.current || stage !== 'round3') return;
+    busyRef.current = true;
     if (action === 'free') {
       proceedAfterRound3(0, false, 6, `你免費影咗正本畀 Hayden，佢過返 $${haydenOwed}（和平 +6）`);
       return;
@@ -224,6 +240,8 @@ export default function PayMeBossFight({
   }
 
   function handleOilExcuse(goodExcuse) {
+    if (busyRef.current || stage !== 'excuse_oil') return;
+    busyRef.current = true;
     if (goodExcuse) {
       proceedAfterRound3(
         haydenSalePrice,
@@ -255,9 +273,9 @@ export default function PayMeBossFight({
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-[#08101c] text-slate-100 overflow-hidden relative">
-      {/* Top Progress Bar */}
-      <div className="safe-pt shrink-0 px-4 py-3 bg-[#101927] border-b border-white/10">
+    <div className="flex-1 min-h-0 flex flex-col bg-[#08101c] text-slate-100 overflow-hidden relative">
+      {/* Top Progress Bar (sits cleanly below persistent StatusBarHud) */}
+      <div className="shrink-0 px-4 py-2.5 bg-[#101927] border-b border-white/10">
         <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 mb-1">
           <span>星期一 11:42 AM · 72 小時追數戰</span>
           <span className="text-emerald-400 font-mono-num">{paidCount} / 7 已過數</span>

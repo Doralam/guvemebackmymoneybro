@@ -1,7 +1,8 @@
 // Pure Web Audio API synthesizer + iOS Silent-Switch Playback Bridge + haptic helper
 // Strictly ZERO external audio files on disk and ZERO speechSynthesis
 
-const MUTE_KEY = 'hell_aa_8000_muted_v1';
+const MUTE_KEY = 'hell_aa_8000_muted_v2';
+const LEGACY_MUTE_KEY = 'hell_aa_8000_muted_v1';
 
 let audioCtx = null;
 let masterGain = null;
@@ -26,6 +27,7 @@ function isBackgrounded() {
 }
 
 try {
+  localStorage.removeItem(LEGACY_MUTE_KEY);
   muted = localStorage.getItem(MUTE_KEY) === '1';
 } catch {
   muted = false;

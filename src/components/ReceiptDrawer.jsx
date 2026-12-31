@@ -42,11 +42,11 @@ export default function ReceiptDrawer({
 
   return (
     <>
-      {/* Backdrop when open */}
+      {/* Backdrop when open (starts below StatusBarHud so Peace & Chill stay visible) */}
       {isOpen && (
         <div
           onClick={onToggle}
-          className="absolute inset-0 bg-black/65 backdrop-blur-[2px] z-[50] transition-opacity"
+          className="absolute inset-x-0 bottom-0 top-[92px] bg-black/65 backdrop-blur-[2px] z-[50] transition-opacity"
         />
       )}
 
@@ -71,7 +71,7 @@ export default function ReceiptDrawer({
                 : `🧾 仲差 $${unbalanced}！撳上嚟做手腳平數 ▲`
               : hasNewDispute
                 ? '🧾 帳單出現新爭議！撳上嚟做手腳 ▲'
-                : `🧾 油漬熱感紙帳單（未平 ${unbalanced >= 0 ? `+$${unbalanced}` : `-$${Math.abs(unbalanced)}`}）`}
+                : `🧾 熱感紙帳單（未平 ${unbalanced >= 0 ? `+$${unbalanced}` : `-$${Math.abs(unbalanced)}`}）`}
           </span>
           <ChevronUp className="w-4 h-4 shrink-0" />
         </button>
@@ -79,7 +79,7 @@ export default function ReceiptDrawer({
 
       {/* Expanded Bottom Sheet Thermal Receipt */}
       <div
-        className={`absolute left-0 right-0 bottom-0 z-[55] flex flex-col max-h-[86%] transition-transform duration-300 ease-out ${
+        className={`absolute left-0 right-0 bottom-0 z-[55] flex flex-col max-h-[calc(100%-96px)] transition-transform duration-300 ease-out ${
           isOpen ? 'translate-y-0' : 'translate-y-full pointer-events-none'
         }`}
       >
@@ -124,7 +124,7 @@ export default function ReceiptDrawer({
                 滾得奢 PRIVATE HOTPOT
               </h3>
               <p className="font-mono-num text-[10px] text-stone-500">
-                CWB VIP ROOM · RECEIPT #HK-8000 · 辣油: {chiliOilCount} 滴
+                CWB VIP ROOM · #HK-8000{chiliOilCount > 0 ? ` · 辣油: ${chiliOilCount} 滴` : ''}
               </p>
             </div>
             <button
@@ -181,7 +181,7 @@ export default function ReceiptDrawer({
             {/* 5 Interactive Dispute Cards */}
             <div className="space-y-2.5">
               <div className="text-[11px] font-black tracking-wider text-stone-600 uppercase">
-                互動爭議手腳區（與聊天室雙向同步）
+                爭議手腳區
               </div>
 
               {/* Card 1: Bianca */}
@@ -189,7 +189,7 @@ export default function ReceiptDrawer({
                 <DisputeCard
                   title="1. Bianca 壽星免單 ($1,000) & 切餅費"
                   status={lineLabels.bianca}
-                  note="註：Bianca $1,000 已含其 $31.25 切餅費；餘下 $218.75 已在另外 7 人底數內，系統絕無重複計數。"
+                  note="Bianca 免單 $1,000（已含其切餅份額，其餘已平攤）。"
                 >
                   <div className="grid grid-cols-2 gap-1.5">
                     <OptBtn
@@ -360,9 +360,11 @@ export default function ReceiptDrawer({
             <div className="rounded-lg border border-stone-300 bg-white/80 p-2.5">
               <div className="flex items-center justify-between text-[11px] font-black text-stone-700 mb-1.5 pb-1 border-b border-dashed border-stone-300">
                 <span>實時 8 人公海應付帳單</span>
-                <span className="font-mono-num text-stone-500">
-                  {yoyoSecretAmount > 0 ? `+ 私下暗盤 $${yoyoSecretAmount}` : '無暗盤'}
-                </span>
+                {yoyoSecretAmount > 0 && (
+                  <span className="font-mono-num text-stone-500">
+                    + 暗盤 ${yoyoSecretAmount}
+                  </span>
+                )}
               </div>
               <div className="space-y-1 text-[11.5px]">
                 {ALL_MEMBER_IDS.map((cid) => {
@@ -397,7 +399,7 @@ export default function ReceiptDrawer({
           {/* Action Footer */}
           <div className="safe-pb shrink-0 px-3.5 py-2.5 border-t border-dashed border-stone-400 bg-[#f2ede2] relative z-10 space-y-2">
             <div className="flex items-center justify-between text-[12px]">
-              <span className="font-bold text-stone-700">未平差額（目標 $0）：</span>
+              <span className="font-bold text-stone-700">未平差額</span>
               <span
                 className={`font-mono-num text-[16px] font-black ${
                   unbalanced === 0 ? 'text-emerald-700' : unbalanced > 0 ? 'text-red-700' : 'text-sky-700'

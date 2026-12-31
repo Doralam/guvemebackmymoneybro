@@ -87,6 +87,11 @@ export default function ChatWorkspace({
     if (!selectedChoice && !snapReady) return;
     if (!snapReady) return; // normal tap handles non-snap sending
     e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore unsupported pointer capture
+    }
     snapFiredRef.current = false;
     holdStartRef.current = performance.now();
     lastSoundTickRef.current = 0;
@@ -118,6 +123,11 @@ export default function ChatWorkspace({
   function endHold(e) {
     if (!snapReady) return;
     e.preventDefault();
+    try {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
     const fired = snapFiredRef.current;
     const elapsed = performance.now() - holdStartRef.current;
     cancelHold();
@@ -193,7 +203,6 @@ export default function ChatWorkspace({
             <h2 className="text-[12.5px] font-extrabold text-white truncate">
               {activeChatId === 'dm_yoyo' && yoyoRevealed ? room.revealedTitle : room.title}
             </h2>
-            <p className="text-[10px] text-slate-400 truncate">{room.subtitle}</p>
           </div>
           {typingInfo?.chatId === activeChatId && (
             <div className="shrink-0 flex items-center gap-1 text-[10.5px] font-semibold text-emerald-400">
@@ -409,7 +418,7 @@ export default function ChatWorkspace({
                       : 'bg-[#202c33] border-white/10 text-slate-400'
                 }`}
               >
-                {composerText || '揀上面一個假話按鈕，填入回覆…'}
+                {composerText || '揀上面回覆…'}
               </div>
 
               <div className="relative shrink-0 flex flex-col items-center">
@@ -420,8 +429,8 @@ export default function ChatWorkspace({
                   onClick={!snapReady ? handleSimpleSend : undefined}
                   onPointerDown={snapReady ? startHold : undefined}
                   onPointerUp={snapReady ? endHold : undefined}
-                  onPointerLeave={snapReady ? cancelHold : undefined}
                   onPointerCancel={snapReady ? cancelHold : undefined}
+                  onContextMenu={(e) => e.preventDefault()}
                   className={`relative w-11 h-11 rounded-full flex items-center justify-center transition cursor-pointer ${
                     snapReady
                       ? 'bg-red-600 text-white anim-pulse-crimson active:scale-95'

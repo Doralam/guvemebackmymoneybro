@@ -7,12 +7,15 @@ import {
   Lock,
   Play,
   RotateCcw,
+  Share2,
   Sparkles,
+  Trash2,
   Trophy,
   X,
 } from 'lucide-react';
 import { ENDINGS, ENDING_ORDER } from '../data/endings';
 import { downloadBattleCardPng } from '../utils/cardCanvas';
+import { shareBattleReport } from '../utils/share';
 import { countUnlockedEndings } from '../utils/storage';
 import { CharacterAvatar } from './CharacterAvatar';
 import { ALL_OTHER_IDS } from '../data/characters';
@@ -31,15 +34,19 @@ export default function BattleReportCard({
   collection = {},
   onReplay,
   onWatchEnding,
+  onResetMemory,
 }) {
   const [previewEndingId, setPreviewEndingId] = useState(ending.id);
   const [modalEndingId, setModalEndingId] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const [shareStatus, setShareStatus] = useState(''); // '' | 'sharing' | 'shared' | 'copied'
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     setPreviewEndingId(ending.id);
     setDownloaded(false);
+    setShareStatus('');
   }, [ending.id]);
 
   // Preload all 6 ending artwork WebPs so gallery thumbnails render instantly without flicker
@@ -65,28 +72,49 @@ export default function BattleReportCard({
   const deltaFromFair = 1000 - shownNetCost;
   const isGain = deltaFromFair >= 0;
 
+  const cardParams = {
+    ending: shownEnding,
+    netCost: shownNetCost,
+    totalCollected,
+    receiptSaleFee,
+    peace,
+    maxChill,
+    chiliOilCount,
+    sins,
+    unlockedCount,
+  };
+
   async function handleDownload() {
     if (downloading) return;
     playUiTap();
     setDownloading(true);
     try {
-      await downloadBattleCardPng({
-        ending: shownEnding,
-        netCost: shownNetCost,
-        totalCollected,
-        receiptSaleFee,
-        peace,
-        maxChill,
-        chiliOilCount,
-        sins,
-        unlockedCount,
-      });
+      await downloadBattleCardPng(cardParams);
       setDownloaded(true);
     } catch {
       // Ignore restricted download environments
     } finally {
       setDownloading(false);
     }
+  }
+
+  async function handleShare() {
+    if (shareStatus === 'sharing') return;
+    playUiTap();
+    setShareStatus('sharing');
+    const res = await shareBattleReport({
+      ending: shownEnding,
+      netCost: shownNetCost,
+      cardParams,
+    });
+    if (res.method === 'clipboard' && res.ok) {
+      setShareStatus('copied');
+    } else if (res.ok) {
+      setShareStatus('shared');
+    } else {
+      setShareStatus('');
+    }
+    setTimeout(() => setShareStatus(''), 2600);
   }
 
   return (
@@ -286,17 +314,41 @@ export default function BattleReportCard({
         </div>
 
         {/* Primary CTAs */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            id="btn-download-png"
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading}
-            className="py-3 px-3 rounded-xl bg-emerald-500 text-[#041410] font-black text-[12.5px] flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-lg"
-          >
-            {downloaded ? <CheckCircle2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-            <span>{downloading ? '繪製中…' : downloaded ? '已下載 PNG' : '下載 9:16 PNG'}</span>
-          </button>
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              id="btn-share-report"
+              type="button"
+              onClick={handleShare}
+              disabled={shareStatus === 'sharing'}
+              className="py-3 px-3 rounded-xl bg-amber-400 text-[#1c1002] font-black text-[12.5px] flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-lg"
+            >
+              {shareStatus === 'copied' || shareStatus === 'shared' ? (
+                <CheckCircle2 className="w-4 h-4" />
+              ) : (
+                <Share2 className="w-4 h-4" />
+              )}
+              <span>
+                {shareStatus === 'sharing'
+                  ? '分享中…'
+                  : shareStatus === 'copied'
+                    ? '已複製連結！'
+                    : shareStatus === 'shared'
+                      ? '已分享！'
+                      : '分享戰績'}
+              </span>
+            </button>
+            <button
+              id="btn-download-png"
+              type="button"
+              onClick={handleDownload}
+              disabled={downloading}
+              className="py-3 px-3 rounded-xl bg-emerald-500 text-[#041410] font-black text-[12.5px] flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-lg"
+            >
+              {downloaded ? <CheckCircle2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              <span>{downloading ? '繪製中…' : downloaded ? '已下載 PNG' : '下載 PNG'}</span>
+            </button>
+          </div>
           <button
             id="btn-replay-game"
             type="button"
@@ -304,7 +356,7 @@ export default function BattleReportCard({
               playUiTap();
               onReplay();
             }}
-            className="py-3 px-3 rounded-xl bg-white/10 border border-white/20 text-white font-black text-[12.5px] flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+            className="w-full py-2.5 px-3 rounded-xl bg-white/10 border border-white/20 text-white font-black text-[12.5px] flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>即刻再玩一次</span>
@@ -437,6 +489,48 @@ export default function BattleReportCard({
               );
             })}
           </div>
+
+          {/* 2-step manual memory reset control */}
+          {onResetMemory && unlockedCount > 0 && (
+            <div className="pt-2 border-t border-white/10 flex items-center justify-end gap-2">
+              {confirmReset ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 text-[10.5px] font-bold text-slate-300 cursor-pointer"
+                  >
+                    取消
+                  </button>
+                  <button
+                    id="btn-confirm-reset-memory"
+                    type="button"
+                    onClick={() => {
+                      playUiTap();
+                      setConfirmReset(false);
+                      onResetMemory();
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-red-600 text-[10.5px] font-black text-white cursor-pointer active:scale-95"
+                  >
+                    確定重設
+                  </button>
+                </>
+              ) : (
+                <button
+                  id="btn-reset-memory"
+                  type="button"
+                  onClick={() => {
+                    playUiTap();
+                    setConfirmReset(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10.5px] font-bold text-slate-400 hover:text-rose-300 cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>重設紀錄</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="safe-pb h-3" />

@@ -348,8 +348,8 @@ export async function generateBattleCardDataUrl({
   // Footer watermark
   ctx.textAlign = 'center';
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '700 26px "Noto Sans TC", sans-serif';
-  ctx.fillText('截圖挑戰你班偽閨蜜 · $8,000 地獄 AA 制', W / 2, 1842);
+  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.fillText('ugivemebackmymoneybro.vercel.app · $8,000 地獄 AA 制', W / 2, 1842);
 
   return canvas.toDataURL('image/png');
 }

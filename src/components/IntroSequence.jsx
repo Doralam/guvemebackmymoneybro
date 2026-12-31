@@ -7,12 +7,14 @@ import {
   LockOpen,
   MessageCircle,
   Send,
+  Share2,
   Trophy,
   Volume2,
   VolumeX,
   Wifi,
 } from 'lucide-react';
 import { CharacterAvatar, EvidencePhoto } from './CharacterAvatar';
+import { shareGameLink } from '../utils/share';
 import {
   playBillSlam,
   playCameraFlash,
@@ -332,6 +334,7 @@ export default function IntroSequence({
   const [stepIdx, setStepIdx] = useState(0);
   const [assetsReady, setAssetsReady] = useState(false);
   const [testSoundOk, setTestSoundOk] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
 
   const [typedText, setTypedText] = useState('');
   const [typingDone, setTypingDone] = useState(false);
@@ -1813,10 +1816,38 @@ export default function IntroSequence({
               >
                 <span>{testSoundOk ? '✅ 已響聲！' : '🔊 點此試聲'}</span>
               </button>
-              <span className="text-[10.5px] font-semibold text-slate-300/85">
-                純合成音效・零人聲
-                {!assetsReady && <span className="ml-1.5 text-amber-200/75">・預載中…</span>}
-              </span>
+              <button
+                id="btn-cover-share"
+                type="button"
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  playUiTap();
+                  const res = await shareGameLink();
+                  if (res.method === 'clipboard' && res.ok) {
+                    setShareFeedback('copied');
+                  } else if (res.ok) {
+                    setShareFeedback('shared');
+                  }
+                  setTimeout(() => setShareFeedback(''), 2200);
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold active:scale-95 transition cursor-pointer ${
+                  shareFeedback
+                    ? 'bg-emerald-900/75 border-emerald-400/70 text-emerald-200'
+                    : 'bg-black/60 border-white/25 text-slate-100 hover:border-amber-300/60'
+                }`}
+              >
+                <Share2 className="w-3 h-3" />
+                <span>
+                  {shareFeedback === 'copied'
+                    ? '已複製連結！'
+                    : shareFeedback === 'shared'
+                      ? '已分享！'
+                      : '分享遊戲'}
+                </span>
+              </button>
+              {!assetsReady && (
+                <span className="text-[10.5px] font-semibold text-amber-200/75">載入中…</span>
+              )}
             </div>
           </div>
         </div>

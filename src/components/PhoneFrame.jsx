@@ -24,20 +24,20 @@ export default function PhoneFrame({
     <div className="min-h-[100dvh] h-[100dvh] w-full flex items-center justify-center bg-[#04060a] sm:p-4 overflow-hidden">
       {/* Subtle desktop side label */}
       <div className="hidden lg:flex flex-col mr-10 max-w-[230px] text-slate-400 select-none">
-        <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-emerald-400/80 mb-2">
-          Mobile-First Narrative
+        <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-400/85 mb-2">
+          港式拆數修羅場
         </span>
         <h2 className="text-xl font-black text-slate-100 leading-snug mb-2">
           $8,000 地獄 AA 制
         </h2>
         <p className="text-xs leading-relaxed text-slate-400 mb-4">
-          銅鑼灣「滾得奢」VIP 房修羅場。
+          銅鑼灣「滾得奢」VIP 房。
           <br />
-          手機直屏體驗最佳，支援音效與震動。
+          全員扮醉走數，你撐唔撐到收返卡數？
         </p>
         <div className="text-[11px] text-slate-500 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-          <span>{muted ? '音效已靜音' : 'Web Audio 已就緒'}</span>
+          <span>{muted ? '已靜音' : '音效已開'}</span>
         </div>
       </div>
 

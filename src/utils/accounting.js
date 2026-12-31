@@ -133,13 +133,9 @@ export function calculateBillState(
       lineLabels.couple = '封頂 $1,400（未決定 Yoyo）';
     } else if (disputes.couple === 'yoyo_secret') {
       const coupleExtra = (shares.jayden - 1000) + (shares.yoyo - 1000);
-      shares.jayden = 1400 + Math.round(coupleExtra / 2);
+      shares.jayden = 1400 + Math.max(0, coupleExtra);
       shares.yoyo = 0;
       yoyoSecretAmount = 250;
-      // Keep full couple extra on Jayden so split_7 stays exact
-      if (coupleExtra > 0) {
-        shares.jayden = 1400 + coupleExtra;
-      }
       lineLabels.couple = '做假面單＋暗收 Yoyo $250';
     } else if (disputes.couple === 'snitch_jayden') {
       const coupleExtra = (shares.jayden - 1000) + (shares.yoyo - 1000);

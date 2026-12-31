@@ -12,7 +12,7 @@ export default function NotificationBanner({ notification, yoyoRevealed = false,
       id="whatsapp-toast-banner"
       type="button"
       onClick={() => onTap(notification.chatId)}
-      className="anim-toast-drop absolute top-11 left-3 right-3 z-[80] flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#1f2c34]/95 backdrop-blur-md border border-white/15 shadow-[0_14px_34px_rgba(0,0,0,0.65)] text-left cursor-pointer active:scale-[0.98] transition"
+      className="anim-toast-drop absolute top-[94px] left-3 right-3 z-[80] flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#1f2c34]/95 backdrop-blur-md border border-white/15 shadow-[0_14px_34px_rgba(0,0,0,0.65)] text-left cursor-pointer active:scale-[0.98] transition"
     >
       <div className="relative shrink-0">
         <CharacterAvatar charId={avatarId} size={38} yoyoRevealed={yoyoRevealed} />

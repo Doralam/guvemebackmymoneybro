@@ -36,6 +36,7 @@ import {
 import {
   countUnlockedEndings,
   loadEndingCollection,
+  resetAllPlayerMemory,
   saveUnlockedEnding,
 } from './utils/storage';
 
@@ -76,6 +77,8 @@ export default function App() {
 
   // Core HUD stats
   const [peace, setPeace] = useState(100);
+  const [bossPeaceDelta, setBossPeaceDelta] = useState(0);
+  const [showHudGuide, setShowHudGuide] = useState(true);
   const [chill, setChill] = useState(0);
   const [maxChill, setMaxChill] = useState(0);
   const [clock, setClock] = useState('23:30');
@@ -98,6 +101,7 @@ export default function App() {
   const [unlockedCards, setUnlockedCards] = useState(['bianca']);
   const [chiliOilCount, setChiliOilCount] = useState(0);
   const [manualSelfAbsorb, setManualSelfAbsorb] = useState(0);
+  const [selfAbsorbChillApplied, setSelfAbsorbChillApplied] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [hasNewDispute, setHasNewDispute] = useState(false);
 
@@ -277,6 +281,7 @@ export default function App() {
 
       setRunSummary(summary);
       setActiveEndingId(endingId);
+      setBossPeaceDelta(0);
       const updated = saveUnlockedEnding(endingId, { netCost: summary.netCost });
       setCollection(updated);
       setGalleryMode(false);
@@ -290,6 +295,7 @@ export default function App() {
     (delta) => {
       if (!delta) return;
       const next = clamp(peaceRef.current + delta, 0, 100);
+      peaceRef.current = next;
       setPeace(next);
       if (next <= 0 && (phaseRef.current === 'playing' || phaseRef.current === 'qte')) {
         schedule(() => {
@@ -380,7 +386,10 @@ export default function App() {
   const resetGameState = useCallback(() => {
     clearAllTimers();
     setAtmosphere(0, false);
+    peaceRef.current = 100;
     setPeace(100);
+    setBossPeaceDelta(0);
+    setShowHudGuide(true);
     setChill(0);
     setMaxChill(0);
     setClock('23:30');
@@ -399,6 +408,7 @@ export default function App() {
     setUnlockedCards(['bianca']);
     setChiliOilCount(0);
     setManualSelfAbsorb(0);
+    setSelfAbsorbChillApplied(false);
     setReceiptOpen(false);
     setHasNewDispute(false);
     setFlags(INITIAL_FLAGS);
@@ -699,7 +709,10 @@ export default function App() {
     if (billState.unbalanced <= 0) return;
     vibrate(25);
     setManualSelfAbsorb((prev) => prev + billState.unbalanced);
-    bumpChill(12);
+    if (!selfAbsorbChillApplied) {
+      setSelfAbsorbChillApplied(true);
+      bumpChill(12);
+    }
   };
 
   const handleSubmitFinalBill = () => {
@@ -707,10 +720,12 @@ export default function App() {
     playMessageSent();
     vibrate([40, 30, 60]);
     setReceiptOpen(false);
+    setBossPeaceDelta(0);
 
     // Apply smarty-pants overcharge penalty if Ceci or Hayden overcharged > $30
     const penalty = smartyWarnings.totalPenalty;
     const nextPeace = clamp(peace - penalty, 0, 100);
+    peaceRef.current = nextPeace;
     setPeace(nextPeace);
     if (nextPeace <= 0) {
       triggerEnding('social_death', {
@@ -771,7 +786,9 @@ export default function App() {
   // 72h Boss Fight complete -> evaluate exact ending priority
   const handleBossComplete = (result) => {
     const finalPeace = clamp(peace + (result.peaceDelta || 0), 0, 100);
+    peaceRef.current = finalPeace;
     setPeace(finalPeace);
+    setBossPeaceDelta(0);
     const updatedFlags = { ...flags, chaseMethod: result.chaseMethod || '' };
     setFlags(updatedFlags);
 
@@ -791,6 +808,13 @@ export default function App() {
       soldReceiptToHayden: result.soldReceiptToHayden,
     });
   };
+
+  const handleResetMemory = useCallback(() => {
+    const cleared = resetAllPlayerMemory();
+    setCollection(cleared);
+    setGalleryMode(true);
+    setReplayEndingId(null);
+  }, []);
 
   // Butterfly effect epilogues & 3 sins
   const butterflyData = useMemo(
@@ -832,24 +856,31 @@ export default function App() {
         />
       )}
 
+      {/* Always-visible Peace & Chill HUD across ALL active gameplay phases */}
+      {(phase === 'playing' || phase === 'qte' || phase === 'boss72h') && (
+        <StatusBarHud
+          clock={phase === 'boss72h' ? '11:42' : clock}
+          battery={phase === 'boss72h' ? 84 : battery}
+          unbalanced={billState.unbalanced}
+          peace={phase === 'boss72h' ? clamp(peace + bossPeaceDelta, 0, 100) : peace}
+          chill={chill}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onOpenReceipt={() => {
+            setReceiptOpen(true);
+            setHasNewDispute(false);
+          }}
+          canOpenReceipt={phase === 'playing'}
+          billSent={phase === 'boss72h'}
+          showGuideTip={phase === 'playing' && showHudGuide}
+          onDismissGuideTip={() => setShowHudGuide(false)}
+          slamIn={hudSlamming}
+        />
+      )}
+
       {/* Main Game Shell */}
       {(phase === 'playing' || phase === 'qte') && (
         <>
-          <StatusBarHud
-            clock={clock}
-            battery={battery}
-            unbalanced={billState.unbalanced}
-            peace={peace}
-            chill={chill}
-            muted={muted}
-            onToggleMute={handleToggleMute}
-            onOpenReceipt={() => {
-              setReceiptOpen(true);
-              setHasNewDispute(false);
-            }}
-            slamIn={hudSlamming}
-          />
-
           {/* Tilted arcade opening stamp overlay */}
           {showStartStamp && (
             <div className="pointer-events-none absolute inset-0 z-[84] flex items-center justify-center">
@@ -883,7 +914,10 @@ export default function App() {
             chill={chill}
             boscoSober={boscoSober}
             yoyoRevealed={yoyoRevealed}
-            onSendChoice={handleSendChoice}
+            onSendChoice={(choice) => {
+              setShowHudGuide(false);
+              handleSendChoice(choice);
+            }}
             onSnapTruth={handleSnapTruth}
             allBeatsDone={allBeatsDone}
             onOpenReceipt={() => {
@@ -983,11 +1017,12 @@ export default function App() {
           chiliOilCount={chiliOilCount}
           peace={peace}
           chill={chill}
+          onPeaceDeltaChange={setBossPeaceDelta}
           onComplete={handleBossComplete}
         />
       )}
 
-      {/* 10s Motion Comic Ending Cinema */}
+      {/* Motion Comic Ending Cinema */}
       {phase === 'ending_cinema' && (
         <EndingCinema
           ending={replayEndingId ? ENDINGS[replayEndingId] || activeEnding : activeEnding}
@@ -1018,6 +1053,7 @@ export default function App() {
             setReplayEndingId(eid);
             setPhase('ending_cinema');
           }}
+          onResetMemory={handleResetMemory}
           onReplay={() => {
             resetGameState();
             setPhase('intro');

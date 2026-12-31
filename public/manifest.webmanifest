@@ -1,0 +1,26 @@
+{
+  "name": "$8,000 地獄 AA 制：人緣王拆數修羅場",
+  "short_name": "地獄AA $8K",
+  "description": "銅鑼灣「滾得奢」VIP 房慶生局埋單 $8,000，全員扮醉走數。港式互動敘事＋宮心計拆數修羅場！",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#04070c",
+  "theme_color": "#0B141A",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
