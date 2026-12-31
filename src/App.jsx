@@ -261,6 +261,9 @@ export default function App() {
       setToast(null);
       setNukeConfirm(false);
       setTypingInfo(null);
+      setHardShake(false);
+      setShaking(false);
+      setCracked(false);
 
       const summary = summaryOverride || {
         netCost: endingId === 'threads_nuke' || endingId === 'social_death' ? 8000 : billState.shares.you,
@@ -598,6 +601,7 @@ export default function App() {
     vibrate([120, 40, 220]);
     setCracked(true);
     setHardShake(true);
+    schedule(() => setHardShake(false), 280);
     if (playableBeat) {
       appendMessages(playableBeat.chatId, [
         {
@@ -616,7 +620,7 @@ export default function App() {
         receiptSaleFee: 0,
         soldReceiptToHayden: false,
       });
-    }, 950);
+    }, 1350);
   };
 
   // Bottom drawer dispute changes (synced back into flags where relevant)
@@ -843,8 +847,6 @@ export default function App() {
               setReceiptOpen(true);
               setHasNewDispute(false);
             }}
-            showNuke={phase === 'playing' && chill >= 80}
-            onNuke={() => setNukeConfirm(true)}
             slamIn={hudSlamming}
           />
 
@@ -888,6 +890,8 @@ export default function App() {
               setReceiptOpen(true);
               setHasNewDispute(false);
             }}
+            showNuke={phase === 'playing' && chill >= 80 && !receiptOpen}
+            onNuke={() => setNukeConfirm(true)}
           />
 
           <ReceiptDrawer
@@ -941,6 +945,7 @@ export default function App() {
                       vibrate([150, 50, 220]);
                       setCracked(true);
                       setHardShake(true);
+                      schedule(() => setHardShake(false), 280);
                       schedule(() => {
                         triggerEnding('threads_nuke', {
                           netCost: 8000,

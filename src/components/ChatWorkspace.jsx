@@ -38,6 +38,8 @@ export default function ChatWorkspace({
   onSnapTruth,
   allBeatsDone,
   onOpenReceipt,
+  showNuke = false,
+  onNuke,
 }) {
   const room = CHAT_ROOMS[activeChatId] || CHAT_ROOMS.main;
   const messages = messagesByChat[activeChatId] || [];
@@ -248,87 +250,108 @@ export default function ChatWorkspace({
         )}
       </div>
 
-      {/* Chat message feed */}
-      <div className="flex-1 min-h-0 overflow-y-auto slim-scroll wa-wallpaper px-3 py-3 space-y-2.5">
-        {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-6 text-slate-500 text-xs">
-            <p className="mb-1">呢個聊天室暫時靜雞雞…</p>
-            <p>睇下上面閃動嘅谷有冇新是非 👀</p>
-          </div>
-        ) : (
-          messages.map((msg) => {
-            if (msg.type === 'system') {
-              return (
-                <div key={msg.id} className="flex justify-center my-1">
-                  <div className="max-w-[92%] px-3 py-1 rounded-lg bg-[#182229]/90 border border-white/10 text-[10.5px] text-amber-200/90 text-center leading-snug shadow-sm">
-                    {msg.text}
-                  </div>
-                </div>
-              );
-            }
-
-            if (msg.type === 'recalled') {
-              return (
-                <div key={msg.id} className="flex justify-end">
-                  <div className="px-3 py-1.5 rounded-xl bg-[#005c4b]/55 border border-emerald-400/20 text-[11.5px] italic text-slate-300">
-                    {msg.text}
-                  </div>
-                </div>
-              );
-            }
-
-            const isMe = msg.sender === 'you';
-            const sender = getDisplayChar(msg.sender, yoyoRevealed);
-
-            if (isMe) {
-              const tickColor = msg.ticks === 'gray' ? '#94a3b8' : '#53BDEB';
-              return (
-                <div key={msg.id} className="flex justify-end anim-msg-pop">
-                  <div
-                    className={`max-w-[84%] rounded-2xl rounded-tr-sm px-3 py-2 shadow-md ${
-                      msg.isSnap
-                        ? 'bg-gradient-to-br from-red-700 to-rose-800 border border-red-400/50 text-white'
-                        : 'bg-[#005c4b] text-[#e9edef]'
-                    }`}
-                  >
-                    {msg.type === 'image' && msg.evidenceType && (
-                      <EvidencePhoto type={msg.evidenceType} />
-                    )}
-                    <p className="text-[13px] leading-[1.45] whitespace-pre-wrap">{msg.text}</p>
-                    <div className="flex items-center justify-end gap-1 mt-1 text-[9.5px] text-emerald-100/75">
-                      <span className="font-mono-num">{msg.time}</span>
-                      <CheckCheck className="w-3.5 h-3.5" style={{ color: tickColor }} />
+      {/* Chat message feed wrapper (nuke button lives strictly inside here, above composer) */}
+      <div className="flex-1 min-h-0 relative flex flex-col">
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto slim-scroll wa-wallpaper px-3 pt-3 space-y-2.5 ${
+            showNuke ? 'pb-14' : 'pb-3'
+          }`}
+        >
+          {messages.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center px-6 text-slate-500 text-xs">
+              <p className="mb-1">呢個聊天室暫時靜雞雞…</p>
+              <p>睇下上面閃動嘅谷有冇新是非 👀</p>
+            </div>
+          ) : (
+            messages.map((msg) => {
+              if (msg.type === 'system') {
+                return (
+                  <div key={msg.id} className="flex justify-center my-1">
+                    <div className="max-w-[92%] px-3 py-1 rounded-lg bg-[#182229]/90 border border-white/10 text-[10.5px] text-amber-200/90 text-center leading-snug shadow-sm">
+                      {msg.text}
                     </div>
                   </div>
+                );
+              }
+
+              if (msg.type === 'recalled') {
+                return (
+                  <div key={msg.id} className="flex justify-end">
+                    <div className="px-3 py-1.5 rounded-xl bg-[#005c4b]/55 border border-emerald-400/20 text-[11.5px] italic text-slate-300">
+                      {msg.text}
+                    </div>
+                  </div>
+                );
+              }
+
+              const isMe = msg.sender === 'you';
+              const sender = getDisplayChar(msg.sender, yoyoRevealed);
+
+              if (isMe) {
+                const tickColor = msg.ticks === 'gray' ? '#94a3b8' : '#53BDEB';
+                return (
+                  <div key={msg.id} className="flex justify-end anim-msg-pop">
+                    <div
+                      className={`max-w-[84%] rounded-2xl rounded-tr-sm px-3 py-2 shadow-md ${
+                        msg.isSnap
+                          ? 'bg-gradient-to-br from-red-700 to-rose-800 border border-red-400/50 text-white'
+                          : 'bg-[#005c4b] text-[#e9edef]'
+                      }`}
+                    >
+                      {msg.type === 'image' && msg.evidenceType && (
+                        <EvidencePhoto type={msg.evidenceType} />
+                      )}
+                      <p className="text-[13px] leading-[1.45] whitespace-pre-wrap">{msg.text}</p>
+                      <div className="flex items-center justify-end gap-1 mt-1 text-[9.5px] text-emerald-100/75">
+                        <span className="font-mono-num">{msg.time}</span>
+                        <CheckCheck className="w-3.5 h-3.5" style={{ color: tickColor }} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={msg.id} className="flex items-start gap-2 anim-msg-pop">
+                  <CharacterAvatar charId={msg.sender} size={30} yoyoRevealed={yoyoRevealed} className="mt-0.5" />
+                  <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-[#202c33] border border-white/5 px-3 py-2 shadow-md">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <span className="text-[11px] font-extrabold" style={{ color: sender.color }}>
+                        {sender.name}
+                      </span>
+                      <span className="text-[9.5px] px-1.5 py-[1px] rounded bg-white/8 text-slate-300 font-semibold">
+                        {sender.tag}
+                      </span>
+                    </div>
+                    {msg.type === 'image' && msg.evidenceType && <EvidencePhoto type={msg.evidenceType} />}
+                    <p className="text-[13px] text-[#e9edef] leading-[1.45] whitespace-pre-wrap">{msg.text}</p>
+                    <div className="text-right text-[9.5px] text-slate-400 mt-1 font-mono-num">{msg.time}</div>
+                  </div>
                 </div>
               );
-            }
+            })
+          )}
+          <div ref={endOfListRef} className="h-2" />
+        </div>
 
-            return (
-              <div key={msg.id} className="flex items-start gap-2 anim-msg-pop">
-                <CharacterAvatar charId={msg.sender} size={30} yoyoRevealed={yoyoRevealed} className="mt-0.5" />
-                <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-[#202c33] border border-white/5 px-3 py-2 shadow-md">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-[11px] font-extrabold" style={{ color: sender.color }}>
-                      {sender.name}
-                    </span>
-                    <span className="text-[9.5px] px-1.5 py-[1px] rounded bg-white/8 text-slate-300 font-semibold">
-                      {sender.tag}
-                    </span>
-                  </div>
-                  {msg.type === 'image' && msg.evidenceType && <EvidencePhoto type={msg.evidenceType} />}
-                  <p className="text-[13px] text-[#e9edef] leading-[1.45] whitespace-pre-wrap">{msg.text}</p>
-                  <div className="text-right text-[9.5px] text-slate-400 mt-1 font-mono-num">{msg.time}</div>
-                </div>
-              </div>
-            );
-          })
+        {/* Nuclear flip button confined inside chat feed pane — physically cannot cover reply options */}
+        {showNuke && onNuke && (
+          <button
+            id="btn-nuke-flip"
+            type="button"
+            onClick={onNuke}
+            className="anim-pulse-crimson absolute right-3 bottom-2.5 z-[25] px-3 py-1.5 rounded-full bg-gradient-to-r from-red-700 to-rose-600 border border-red-300/60 text-white text-[11.5px] font-black tracking-wide flex items-center gap-1 shadow-xl active:scale-90 transition cursor-pointer"
+          >
+            <span>💣 核爆攬炒</span>
+          </button>
         )}
-        <div ref={endOfListRef} className="h-2" />
       </div>
 
       {/* Composer + Quick Reply Pills + Hold 1.5s Snap Truth */}
-      <div className="shrink-0 bg-[#111b21] border-t border-white/10 px-2.5 pt-2 pb-[52px]">
+      <div
+        className="shrink-0 bg-[#111b21] border-t border-white/10 px-2.5 pt-2"
+        style={{ paddingBottom: 'calc(52px + env(safe-area-inset-bottom, 0px))' }}
+      >
         {allBeatsDone ? (
           <button
             id="btn-jump-final-receipt"
@@ -342,7 +365,7 @@ export default function ChatWorkspace({
         ) : isActionableHere ? (
           <>
             {/* 4-6 char short quick-reply pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-1.5">
               {activeBeat.choices.map((ch) => {
                 const isSel = selectedChoice?.id === ch.id;
                 return (
@@ -366,6 +389,15 @@ export default function ChatWorkspace({
               })}
             </div>
 
+            {/* Non-overlapping hold-1.5s snap helper strip */}
+            {snapReady && (
+              <div className="flex items-center justify-end mb-1">
+                <span className="whitespace-nowrap text-[9.5px] font-black text-red-300 bg-red-950/95 border border-red-500/60 px-2 py-0.5 rounded-full shadow">
+                  {isHolding ? `爆破中 ${Math.round(holdProgress * 100)}%` : '長撳紅色掣 1.5 秒：唔忍啦'}
+                </span>
+              </div>
+            )}
+
             {/* Composer box + send / hold-1.5s snap button */}
             <div className="flex items-end gap-2">
               <div
@@ -381,11 +413,6 @@ export default function ChatWorkspace({
               </div>
 
               <div className="relative shrink-0 flex flex-col items-center">
-                {snapReady && (
-                  <span className="absolute -top-5 right-0 whitespace-nowrap text-[9.5px] font-black text-red-300 bg-red-950/95 border border-red-500/60 px-1.5 py-0.5 rounded-full shadow">
-                    {isHolding ? `爆破中 ${Math.round(holdProgress * 100)}%` : '長撳1.5秒：唔忍啦'}
-                  </span>
-                )}
                 <button
                   id="btn-chat-send"
                   type="button"

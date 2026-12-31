@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Banknote, Clock, Heart, MessageSquareWarning, Receipt, Bomb, CheckCircle2 } from 'lucide-react';
+import { CharacterAvatar } from './CharacterAvatar';
 import { playPayMeCoin, playWhatsAppDing, playGlassCrack, vibrate } from '../utils/audio';
 
 export default function PayMeBossFight({
@@ -287,9 +288,12 @@ export default function PayMeBossFight({
           </div>
         ) : stage === 'round1' ? (
           <div className="rounded-2xl bg-[#142033] border border-white/10 p-5 space-y-4 anim-msg-pop">
-            <div className="flex items-center gap-2 text-amber-400 text-[12px] font-black">
-              <Banknote className="w-4 h-4" />
-              <span>第 1 關：Queena 動態過數</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-amber-400 text-[12px] font-black">
+                <Banknote className="w-4 h-4" />
+                <span>第 1 關：Queena 動態過數</span>
+              </div>
+              <CharacterAvatar charId="queena" size={38} yoyoRevealed className="ring-2 ring-pink-400/60" />
             </div>
             <div className="rounded-xl bg-[#0b1320] border border-pink-400/30 p-3.5 text-center">
               <div className="text-[11px] text-slate-400 mb-1">PayMe 入數通知（應付 ${queenaOwed}）</div>
@@ -319,9 +323,20 @@ export default function PayMeBossFight({
           </div>
         ) : stage === 'round2' ? (
           <div className="rounded-2xl bg-[#142033] border border-white/10 p-5 space-y-4 anim-msg-pop">
-            <div className="flex items-center gap-2 text-sky-400 text-[12px] font-black">
-              <MessageSquareWarning className="w-4 h-4" />
-              <span>第 2 關：已讀不回 48 小時</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sky-400 text-[12px] font-black">
+                <MessageSquareWarning className="w-4 h-4" />
+                <span>第 2 關：已讀不回 48 小時</span>
+              </div>
+              <div className="flex items-center -space-x-2 shrink-0">
+                <CharacterAvatar charId="bosco" size={34} yoyoRevealed className="ring-2 ring-sky-400/60" />
+                {flags.exposedCouple && (
+                  <>
+                    <CharacterAvatar charId="jayden" size={34} yoyoRevealed className="ring-2 ring-orange-400/60" />
+                    <CharacterAvatar charId="yoyo" size={34} yoyoRevealed className="ring-2 ring-pink-300/60" />
+                  </>
+                )}
+              </div>
             </div>
             <div className="rounded-xl bg-[#0b1320] border border-sky-400/30 p-4 space-y-1.5">
               <p className="text-[14px] font-black text-white">
@@ -355,12 +370,18 @@ export default function PayMeBossFight({
           </div>
         ) : stage === 'round3' ? (
           <div className="rounded-2xl bg-[#142033] border border-white/10 p-5 space-y-4 anim-msg-pop">
-            <div className="flex items-center gap-2 text-emerald-400 text-[12px] font-black">
-              <Receipt className="w-4 h-4" />
-              <span>第 3 關：Hayden 追正本收據 Claim 公司數</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-emerald-400 text-[12px] font-black">
+                <Receipt className="w-4 h-4" />
+                <span>第 3 關：Hayden 追正本收據 Claim 公司數</span>
+              </div>
+              <CharacterAvatar charId="hayden" size={38} yoyoRevealed className="ring-2 ring-blue-400/60" />
             </div>
             <div className="rounded-xl bg-[#0b1320] border border-emerald-400/30 p-4 space-y-2">
-              <div className="text-[11px] font-bold text-blue-300">Hayden (金融Bro🥩) 私訊</div>
+              <div className="flex items-center gap-2">
+                <CharacterAvatar charId="hayden" size={26} yoyoRevealed />
+                <div className="text-[11px] font-bold text-blue-300">Hayden (金融Bro🥩) 私訊</div>
+              </div>
               <p className="text-[13px] text-slate-100 leading-snug">
                 「Bro，張 $8,000 正本收據喺唔喺你度？我老細話可以俾我 Claim 客飯錢，影張靚相／交正本畀我呀！」
               </p>
@@ -396,9 +417,12 @@ export default function PayMeBossFight({
           </div>
         ) : stage === 'excuse_oil' ? (
           <div className="rounded-2xl bg-[#1f1612] border border-orange-500/60 p-5 space-y-4 anim-msg-pop">
-            <h3 className="text-[15px] font-black text-orange-300">
-              🌶️ Hayden 發現正本上有 1 滴沙爹辣油！
-            </h3>
+            <div className="flex items-center gap-2.5">
+              <CharacterAvatar charId="hayden" size={40} yoyoRevealed className="ring-2 ring-orange-400/70" />
+              <h3 className="text-[15px] font-black text-orange-300 leading-snug">
+                🌶️ Hayden 發現正本上有 1 滴沙爹辣油！
+              </h3>
+            </div>
             <p className="text-[13px] text-slate-200 leading-snug">
               「CLS 點解 $400 嗰行有個橙色辣油印嘅？我點交畀 Finance 呀？！」
             </p>

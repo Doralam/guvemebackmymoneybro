@@ -10,8 +10,6 @@ export default function StatusBarHud({
   muted = false,
   onToggleMute,
   onOpenReceipt,
-  showNuke = false,
-  onNuke,
   slamIn = false,
 }) {
   const lowBat = battery <= 10;
@@ -132,18 +130,6 @@ export default function StatusBarHud({
           </div>
         </div>
       </div>
-
-      {/* Floating bottom-right red-glow nuke button unlocked at chill >= 80% */}
-      {showNuke && (
-        <button
-          id="btn-nuke-flip"
-          type="button"
-          onClick={onNuke}
-          className="anim-pulse-crimson absolute right-3 bottom-[112px] z-[45] px-3 py-2 rounded-full bg-gradient-to-r from-red-700 to-rose-600 border border-red-300/60 text-white text-[11.5px] font-black tracking-wide flex items-center gap-1 shadow-xl active:scale-90 transition cursor-pointer"
-        >
-          <span>💣 核爆攬炒</span>
-        </button>
-      )}
     </>
   );
 }

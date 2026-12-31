@@ -1739,8 +1739,8 @@ export default function IntroSequence({
             ))}
           </div>
 
-          {/* Top-left unlocked endings gallery button */}
-          {unlockedCount > 0 && (
+          {/* Top-left endings gallery button (always visible for discoverability) */}
+          {onOpenGallery && (
             <div className="safe-pt absolute top-2 left-3 z-[98]">
               <button
                 id="btn-open-gallery"
@@ -1752,7 +1752,7 @@ export default function IntroSequence({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-300/35 text-[10.5px] font-bold text-amber-200 cursor-pointer active:scale-95 transition"
               >
                 <Trophy className="w-3 h-3 text-amber-400" />
-                <span>已收集結局：{unlockedCount} / 6</span>
+                <span>結局圖鑑 ({unlockedCount} / 6)</span>
               </button>
             </div>
           )}

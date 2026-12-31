@@ -55,6 +55,7 @@ export default function BattleReportCard({
 
   const unlockedCount = countUnlockedEndings(collection);
   const allClear = unlockedCount >= 6;
+  const hideReportCard = actualRunEndingId === null && unlockedCount === 0;
   const shownEnding = ENDINGS[previewEndingId] || ending;
   const isPreviewingOther = shownEnding.id !== ending.id;
   const modalEnding = modalEndingId ? ENDINGS[modalEndingId] : null;
@@ -92,49 +93,81 @@ export default function BattleReportCard({
     /* Non-flex scroll wrapper prevents any card child from getting flex-squished into a flat pill! */
     <div className="flex-1 min-h-0 overflow-y-auto slim-scroll bg-[#070c14] text-slate-100">
       <div className="px-4 py-4 space-y-4">
-        {/* Header badge */}
-        <div className="text-center pt-1 space-y-1">
-          <span
-            className="inline-block px-3 py-0.5 rounded-full text-[11px] font-black border"
-            style={{
-              color: shownEnding.color,
-              borderColor: `${shownEnding.color}66`,
-              backgroundColor: `${shownEnding.color}18`,
-            }}
-          >
-            結局 {shownEnding.code} · 9:16 分享戰報卡
-          </span>
-          <h2 className="text-[20px] font-black text-white leading-tight">
-            《{shownEnding.name}》
-          </h2>
-          {isPreviewingOther && (
-            <button
-              type="button"
-              onClick={() => {
-                playUiTap();
-                setPreviewEndingId(ending.id);
-                setDownloaded(false);
-              }}
-              className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-[10.5px] font-bold text-amber-200 cursor-pointer active:scale-95"
-            >
-              返回本局戰報 ({ending.code})
-            </button>
-          )}
-        </div>
+        {hideReportCard ? (
+          <div className="text-center pt-2 pb-1 space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black border border-amber-400/50 bg-amber-500/15 text-amber-200">
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              <span>6 大結局收集冊</span>
+            </span>
+            <h2 className="text-[20px] font-black text-white leading-tight">
+              解鎖屬於你嘅拆數傳奇
+            </h2>
+            <p className="text-[12px] text-slate-400 leading-relaxed max-w-[290px] mx-auto">
+              你仲未完成過任何一局！返去入席拆數，解鎖 6 種截然不同嘅港式結局動態漫畫同 9:16 戰報卡。
+            </p>
+            <div className="pt-1">
+              <button
+                id="btn-replay-game"
+                type="button"
+                onClick={() => {
+                  playUiTap();
+                  onReplay();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-400 text-[#1c1002] font-black text-[12.5px] active:scale-95 transition cursor-pointer shadow-lg"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>返回封面即刻開局</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Header badge */}
+            <div className="text-center pt-1 space-y-1">
+              <span
+                className="inline-block px-3 py-0.5 rounded-full text-[11px] font-black border"
+                style={{
+                  color: shownEnding.color,
+                  borderColor: `${shownEnding.color}66`,
+                  backgroundColor: `${shownEnding.color}18`,
+                }}
+              >
+                結局 {shownEnding.code} · 9:16 分享戰報卡
+              </span>
+              <h2 className="text-[20px] font-black text-white leading-tight">
+                《{shownEnding.name}》
+              </h2>
+              {isPreviewingOther && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playUiTap();
+                    setPreviewEndingId(ending.id);
+                    setDownloaded(false);
+                  }}
+                  className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-[10.5px] font-bold text-amber-200 cursor-pointer active:scale-95"
+                >
+                  返回本局戰報 ({ending.code})
+                </button>
+              )}
+            </div>
 
-        {/* Full-size live 9:16 Battle Report Card preview (dark-luxury art + oil-stained receipt) */}
-        <div
-          className="rounded-2xl overflow-hidden shadow-[0_18px_48px_rgba(0,0,0,0.72)] border-2"
-          style={{ borderColor: `${shownEnding.color}aa`, backgroundColor: '#0a1019' }}
-        >
-          {/* Poster Top Hero Illustration (strictly pure cropped anime artwork, zero fake buttons!) */}
-          <div className="relative w-full aspect-[16/11] bg-[#0f172a] overflow-hidden">
-            <img
-              src={shownEnding.artImage}
-              alt={shownEnding.name}
-              draggable={false}
-              className="w-full h-full object-cover object-center block"
-            />
+            {/* Full-size live 9:16 Battle Report Card preview (dark-luxury art + oil-stained receipt) */}
+            <div
+              className="rounded-2xl overflow-hidden shadow-[0_18px_48px_rgba(0,0,0,0.72)] border-2"
+              style={{ borderColor: `${shownEnding.color}aa`, backgroundColor: '#0a1019' }}
+            >
+              {/* Poster Top Hero Illustration (strictly pure cropped anime artwork, zero fake buttons!) */}
+              <div
+                className="relative w-full bg-[#0f172a] overflow-hidden"
+                style={{ aspectRatio: '16 / 11' }}
+              >
+                <img
+                  src={shownEnding.artImage}
+                  alt={shownEnding.name}
+                  draggable={false}
+                  className="w-full h-full object-cover object-center block"
+                />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a1019] via-[#0a1019]/55 to-transparent" />
             <div
               className="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-black border backdrop-blur-md"
@@ -277,6 +310,8 @@ export default function BattleReportCard({
             <span>即刻再玩一次</span>
           </button>
         </div>
+          </>
+        )}
 
         {/* 2×3 Visual Collector Endings Gallery */}
         <div className="rounded-2xl bg-[#101826] border border-white/10 p-3.5 space-y-3">
@@ -333,7 +368,10 @@ export default function BattleReportCard({
                         : 'border-amber-400/35 hover:border-amber-300/75'
                     }`}
                   >
-                    <div className="relative w-full aspect-[4/3] overflow-hidden bg-slate-900">
+                    <div
+                      className="relative w-full overflow-hidden bg-slate-900"
+                      style={{ aspectRatio: '4 / 3' }}
+                    >
                       <img
                         src={e.artImage}
                         alt={e.name}
@@ -372,7 +410,10 @@ export default function BattleReportCard({
                   key={eid}
                   className="rounded-xl overflow-hidden bg-[#070b12] border border-white/10 flex flex-col"
                 >
-                  <div className="relative w-full aspect-[4/3] overflow-hidden bg-slate-950 flex flex-col items-center justify-center p-2">
+                  <div
+                    className="relative w-full overflow-hidden bg-slate-950 flex flex-col items-center justify-center p-2"
+                    style={{ aspectRatio: '4 / 3' }}
+                  >
                     <img
                       src={e.artImage}
                       alt=""
@@ -412,7 +453,10 @@ export default function BattleReportCard({
             className="anim-msg-pop w-full max-w-[360px] rounded-2xl overflow-hidden bg-[#0d1421] border-2 shadow-2xl"
             style={{ borderColor: `${modalEnding.color}aa` }}
           >
-            <div className="relative w-full aspect-[16/10] bg-slate-900 overflow-hidden">
+            <div
+              className="relative w-full bg-slate-900 overflow-hidden"
+              style={{ aspectRatio: '16 / 10' }}
+            >
               <img
                 src={modalEnding.artImage}
                 alt={modalEnding.name}

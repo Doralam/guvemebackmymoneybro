@@ -15,9 +15,15 @@ let currentAtmosphere = { chill: 0, active: false };
 // Layer 2: hidden looping silent <audio playsinline> element keeps iOS in Playback category
 // so the physical Ring/Silent switch does not mute Web Audio API SFX
 let iosBridgeAudio = null;
+let activeChimeAudio = null;
 let visibilityHooked = false;
+let pageHidden = false;
 let silentWavUriCache = null;
 let confirmChimeWavUriCache = null;
+
+function isBackgrounded() {
+  return pageHidden || (typeof document !== 'undefined' && document.hidden);
+}
 
 try {
   muted = localStorage.getItem(MUTE_KEY) === '1';
@@ -115,23 +121,88 @@ function getConfirmChimeWavUri() {
   return confirmChimeWavUriCache;
 }
 
+function suspendAudioForBackground() {
+  pageHidden = true;
+  stopAtmosphere();
+  pauseIosBridge();
+  if (activeChimeAudio) {
+    try {
+      activeChimeAudio.pause();
+      activeChimeAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeChimeAudio = null;
+  }
+  if (audioCtx) {
+    try {
+      if (masterGain) {
+        masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        masterGain.gain.setValueAtTime(0, Math.max(audioCtx.currentTime, 0));
+      }
+      if (audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function resumeAudioFromBackground() {
+  if (typeof document !== 'undefined' && document.hidden) return;
+  pageHidden = false;
+  if (muted) return;
+  enablePlaybackAudioSession();
+  if (audioCtx) {
+    try {
+      if (masterGain) {
+        masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        masterGain.gain.setValueAtTime(1.0, Math.max(audioCtx.currentTime, 0));
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }
+  ensureIosBridgePlaying();
+  if (currentAtmosphere.active && currentAtmosphere.chill >= 70) {
+    setAtmosphere(currentAtmosphere.chill, true);
+  }
+}
+
 function ensureVisibilityHook() {
   if (visibilityHooked || typeof document === 'undefined') return;
   visibilityHooked = true;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && iosBridgeAudio) {
-      try {
-        iosBridgeAudio.pause();
-      } catch {
-        // ignore
-      }
+    if (document.hidden) {
+      suspendAudioForBackground();
+    } else {
+      resumeAudioFromBackground();
     }
   });
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', suspendAudioForBackground);
+    window.addEventListener('beforeunload', suspendAudioForBackground);
+    window.addEventListener('blur', suspendAudioForBackground);
+    window.addEventListener('freeze', suspendAudioForBackground);
+    window.addEventListener('focus', resumeAudioFromBackground);
+    window.addEventListener('pageshow', (e) => {
+      if (!e.persisted || !document.hidden) {
+        resumeAudioFromBackground();
+      }
+    });
+  }
+}
+
+if (typeof document !== 'undefined') {
+  ensureVisibilityHook();
 }
 
 function ensureIosBridgePlaying() {
-  if (muted || typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (document.hidden) return;
+  if (muted || isBackgrounded() || typeof window === 'undefined' || typeof document === 'undefined') return;
   ensureVisibilityHook();
   try {
     if (!iosBridgeAudio) {
@@ -164,13 +235,21 @@ function pauseIosBridge() {
 }
 
 function playHtml5ConfirmChime() {
-  if (muted || typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (muted || isBackgrounded() || typeof window === 'undefined' || typeof document === 'undefined') return;
   try {
     const el = new window.Audio(getConfirmChimeWavUri());
     el.setAttribute('playsinline', '');
     el.setAttribute('webkit-playsinline', '');
     el.playsInline = true;
     el.volume = 1;
+    activeChimeAudio = el;
+    el.addEventListener(
+      'ended',
+      () => {
+        if (activeChimeAudio === el) activeChimeAudio = null;
+      },
+      { once: true }
+    );
     const p = el.play();
     if (p && typeof p.catch === 'function') p.catch(() => {});
   } catch {
@@ -180,6 +259,7 @@ function playHtml5ConfirmChime() {
 
 function getCtx() {
   if (typeof window === 'undefined') return null;
+  ensureVisibilityHook();
   enablePlaybackAudioSession();
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -187,7 +267,7 @@ function getCtx() {
     audioCtx = new AudioContextClass();
 
     masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(muted ? 0 : 1.0, audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(muted || isBackgrounded() ? 0 : 1.0, audioCtx.currentTime);
 
     compressor = audioCtx.createDynamicsCompressor();
     compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
@@ -203,7 +283,7 @@ function getCtx() {
 }
 
 function runWhenReady(fn) {
-  if (muted) return;
+  if (muted || isBackgrounded()) return;
   enablePlaybackAudioSession();
   const ctx = getCtx();
   if (!ctx || !masterGain) return;
@@ -213,7 +293,7 @@ function runWhenReady(fn) {
   }
   ctx.resume()
     .then(() => {
-      if (!muted && ctx.state === 'running' && masterGain) {
+      if (!muted && !isBackgrounded() && ctx.state === 'running' && masterGain) {
         fn(ctx, masterGain);
       }
     })
@@ -221,7 +301,7 @@ function runWhenReady(fn) {
 }
 
 export function resumeAudioIfNeeded() {
-  if (muted) return;
+  if (muted || isBackgrounded()) return;
   enablePlaybackAudioSession();
   ensureIosBridgePlaying();
   if (audioCtx && audioCtx.state !== 'running') {
@@ -783,7 +863,7 @@ function stopAtmosphere() {
 
 export function setAtmosphere(chillPercent, active) {
   currentAtmosphere = { chill: chillPercent, active };
-  if (muted || !active || chillPercent < 70) {
+  if (muted || !active || chillPercent < 70 || isBackgrounded()) {
     stopAtmosphere();
     return;
   }
@@ -793,7 +873,7 @@ export function setAtmosphere(chillPercent, active) {
     clearInterval(heartbeatTimer);
   }
   heartbeatTimer = setInterval(() => {
-    if (!muted && currentAtmosphere.active && currentAtmosphere.chill >= 70) {
+    if (!muted && !isBackgrounded() && currentAtmosphere.active && currentAtmosphere.chill >= 70) {
       playHeartbeatBeat();
     }
   }, intervalMs);
@@ -801,7 +881,7 @@ export function setAtmosphere(chillPercent, active) {
   // Subtle high-pitch tinnitus only when chill >= 80
   if (chillPercent >= 80) {
     runWhenReady((ctx, bus) => {
-      if (muted || !currentAtmosphere.active || currentAtmosphere.chill < 80 || tinnitusOsc) return;
+      if (muted || isBackgrounded() || !currentAtmosphere.active || currentAtmosphere.chill < 80 || tinnitusOsc) return;
       try {
         tinnitusOsc = ctx.createOscillator();
         tinnitusGain = ctx.createGain();
@@ -831,5 +911,5 @@ export function setAtmosphere(chillPercent, active) {
 }
 
 export function cleanupAudio() {
-  stopAtmosphere();
+  suspendAudioForBackground();
 }
