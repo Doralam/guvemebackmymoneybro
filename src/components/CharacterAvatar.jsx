@@ -100,7 +100,7 @@ export function EvidencePhoto({ type }) {
     return (
       <div className="relative w-full h-[146px] rounded-lg overflow-hidden border border-amber-300/25 bg-[#1e110c] mb-1.5">
         <img
-          src="/assets/intro/bg_vip_room.jpg"
+          src="/assets/intro/bg_vip_room.webp"
           alt="滾得奢 VIP 房實景"
           draggable={false}
           className="w-full h-full object-cover object-center"

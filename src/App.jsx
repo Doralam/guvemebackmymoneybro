@@ -159,9 +159,15 @@ export default function App() {
   }, [clearAllTimers]);
 
   useEffect(() => {
-    const onPointerDown = () => resumeAudioIfNeeded();
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    return () => window.removeEventListener('pointerdown', onPointerDown);
+    const onGesture = () => resumeAudioIfNeeded();
+    window.addEventListener('pointerup', onGesture, { passive: true });
+    window.addEventListener('touchend', onGesture, { passive: true });
+    window.addEventListener('click', onGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerup', onGesture);
+      window.removeEventListener('touchend', onGesture);
+      window.removeEventListener('click', onGesture);
+    };
   }, []);
 
   // Track max chill cleanly without nested state updaters

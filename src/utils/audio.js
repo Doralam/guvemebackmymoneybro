@@ -1,4 +1,5 @@
-// Pure Web Audio API synthesizer + haptic helper (zero external audio files, zero speechSynthesis)
+// Pure Web Audio API synthesizer + iOS Silent-Switch Playback Bridge + haptic helper
+// Strictly ZERO external audio files on disk and ZERO speechSynthesis
 
 const MUTE_KEY = 'hell_aa_8000_muted_v1';
 
@@ -11,28 +12,189 @@ let tinnitusOsc = null;
 let tinnitusGain = null;
 let currentAtmosphere = { chill: 0, active: false };
 
+// Layer 2: hidden looping silent <audio playsinline> element keeps iOS in Playback category
+// so the physical Ring/Silent switch does not mute Web Audio API SFX
+let iosBridgeAudio = null;
+let visibilityHooked = false;
+let silentWavUriCache = null;
+let confirmChimeWavUriCache = null;
+
 try {
   muted = localStorage.getItem(MUTE_KEY) === '1';
 } catch {
   muted = false;
 }
 
+function enablePlaybackAudioSession() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.audioSession) {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch {
+    // Ignore unsupported Audio Session API
+  }
+}
+
+function encodePcm16WavDataUri(samples, sampleRate) {
+  const numSamples = samples.length;
+  const dataSize = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i += 1) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // Byte rate
+  view.setUint16(32, 2, true); // Block align
+  view.setUint16(34, 16, true); // Bits per sample
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  let offset = 44;
+  for (let i = 0; i < numSamples; i += 1) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return `data:audio/wav;base64,${btoa(binary)}`;
+}
+
+function getSilentWavUri() {
+  if (!silentWavUriCache) {
+    const sampleRate = 8000;
+    const samples = new Float32Array(Math.floor(sampleRate * 0.25));
+    silentWavUriCache = encodePcm16WavDataUri(samples, sampleRate);
+  }
+  return silentWavUriCache;
+}
+
+function getConfirmChimeWavUri() {
+  if (!confirmChimeWavUriCache) {
+    const sampleRate = 22050;
+    const dur = 0.28;
+    const total = Math.floor(sampleRate * dur);
+    const samples = new Float32Array(total);
+    for (let i = 0; i < total; i += 1) {
+      const t = i / sampleRate;
+      // Note 1: D5 (587.33Hz) sine
+      let s = 0;
+      if (t < 0.18) {
+        const env1 = Math.min(1, t / 0.008) * Math.exp(-t * 14);
+        s += Math.sin(2 * Math.PI * 587.33 * t) * 0.45 * env1;
+      }
+      // Note 2: A5 (880Hz) triangle-like blend starting at 0.06s
+      if (t >= 0.06) {
+        const t2 = t - 0.06;
+        const env2 = Math.min(1, t2 / 0.008) * Math.exp(-t2 * 11);
+        const phase = (880 * t2) % 1;
+        const tri = 4 * Math.abs(phase - 0.5) - 1;
+        s += (tri * 0.3 + Math.sin(2 * Math.PI * 880 * t2) * 0.2) * env2;
+      }
+      samples[i] = Math.max(-0.92, Math.min(0.92, s));
+    }
+    confirmChimeWavUriCache = encodePcm16WavDataUri(samples, sampleRate);
+  }
+  return confirmChimeWavUriCache;
+}
+
+function ensureVisibilityHook() {
+  if (visibilityHooked || typeof document === 'undefined') return;
+  visibilityHooked = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && iosBridgeAudio) {
+      try {
+        iosBridgeAudio.pause();
+      } catch {
+        // ignore
+      }
+    }
+  });
+}
+
+function ensureIosBridgePlaying() {
+  if (muted || typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (document.hidden) return;
+  ensureVisibilityHook();
+  try {
+    if (!iosBridgeAudio) {
+      const el = document.createElement('audio');
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.playsInline = true;
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 1;
+      el.src = getSilentWavUri();
+      iosBridgeAudio = el;
+    }
+    if (iosBridgeAudio.paused) {
+      const p = iosBridgeAudio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+  } catch {
+    // ignore HTMLAudio fallback errors
+  }
+}
+
+function pauseIosBridge() {
+  if (!iosBridgeAudio) return;
+  try {
+    iosBridgeAudio.pause();
+  } catch {
+    // ignore
+  }
+}
+
+function playHtml5ConfirmChime() {
+  if (muted || typeof window === 'undefined' || typeof document === 'undefined') return;
+  try {
+    const el = new window.Audio(getConfirmChimeWavUri());
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+    el.playsInline = true;
+    el.volume = 1;
+    const p = el.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch {
+    // ignore HTMLAudio errors
+  }
+}
+
 function getCtx() {
   if (typeof window === 'undefined') return null;
+  enablePlaybackAudioSession();
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
     audioCtx = new AudioContextClass();
 
     masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(muted ? 0 : 0.92, audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(muted ? 0 : 1.0, audioCtx.currentTime);
 
     compressor = audioCtx.createDynamicsCompressor();
-    compressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
-    compressor.knee.setValueAtTime(18, audioCtx.currentTime);
-    compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+    compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+    compressor.knee.setValueAtTime(12, audioCtx.currentTime);
+    compressor.ratio.setValueAtTime(5, audioCtx.currentTime);
     compressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
-    compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+    compressor.release.setValueAtTime(0.14, audioCtx.currentTime);
 
     masterGain.connect(compressor);
     compressor.connect(audioCtx.destination);
@@ -42,6 +204,7 @@ function getCtx() {
 
 function runWhenReady(fn) {
   if (muted) return;
+  enablePlaybackAudioSession();
   const ctx = getCtx();
   if (!ctx || !masterGain) return;
   if (ctx.state === 'running') {
@@ -58,51 +221,83 @@ function runWhenReady(fn) {
 }
 
 export function resumeAudioIfNeeded() {
-  if (!audioCtx || muted) return;
-  if (audioCtx.state !== 'running') {
+  if (muted) return;
+  enablePlaybackAudioSession();
+  ensureIosBridgePlaying();
+  if (audioCtx && audioCtx.state !== 'running') {
     audioCtx.resume().catch(() => {});
   }
 }
 
 export function unlockAudio({ playConfirm = false } = {}) {
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  if (masterGain && !muted) {
-    masterGain.gain.setValueAtTime(0.92, ctx.currentTime);
+  enablePlaybackAudioSession();
+  if (!muted) {
+    ensureIosBridgePlaying();
   }
 
-  let resumePromise = Promise.resolve();
-  if (ctx.state !== 'running') {
-    try {
-      resumePromise = ctx.resume();
-    } catch {
-      resumePromise = Promise.resolve();
-    }
-  }
-
-  // Play a 1-sample silent buffer synchronously inside user gesture to unlock iOS WebKit audio hardware
+  let ctx = null;
+  let webAudioThrew = false;
   try {
-    const buf = ctx.createBuffer(1, 1, 22050);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    src.start(0);
+    ctx = getCtx();
   } catch {
-    // Ignore unlock failures on restricted devices
+    webAudioThrew = true;
   }
 
-  if (playConfirm && !muted) {
-    if (ctx.state === 'running') {
-      playStartChime();
-    } else {
-      resumePromise
-        .then(() => {
-          if (!muted && ctx.state === 'running') {
-            playStartChime();
-          }
-        })
-        .catch(() => {});
+  if (ctx) {
+    if (masterGain && !muted) {
+      masterGain.gain.setValueAtTime(1.0, Math.max(ctx.currentTime, 0));
+    }
+
+    let resumePromise = Promise.resolve();
+    if (ctx.state !== 'running') {
+      try {
+        resumePromise = ctx.resume();
+      } catch {
+        resumePromise = Promise.resolve();
+      }
+    }
+
+    // Play a 1-sample silent buffer synchronously inside user gesture to unlock WebKit audio
+    try {
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      webAudioThrew = true;
+    }
+
+    if (playConfirm && !muted) {
+      try {
+        playStartChime(0.03);
+      } catch {
+        webAudioThrew = true;
+      }
+      if (ctx.state !== 'running' || webAudioThrew) {
+        playHtml5ConfirmChime();
+      } else {
+        resumePromise.catch(() => playHtml5ConfirmChime());
+      }
+    }
+  } else if (playConfirm && !muted) {
+    playHtml5ConfirmChime();
+  }
+}
+
+export function playTestSound() {
+  unlockAudio({ playConfirm: false });
+  if (muted) return;
+  if (audioCtx && audioCtx.state === 'running') {
+    try {
+      playStartChime(0.02);
+    } catch {
+      playHtml5ConfirmChime();
+    }
+  } else {
+    playHtml5ConfirmChime();
+    if (audioCtx) {
+      audioCtx.resume().catch(() => {});
     }
   }
 }
@@ -119,12 +314,17 @@ export function setMuted(nextMuted) {
     // Ignore storage errors
   }
   if (audioCtx && masterGain) {
-    masterGain.gain.setValueAtTime(muted ? 0 : 0.92, audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(muted ? 0 : 1.0, Math.max(audioCtx.currentTime, 0));
   }
   if (muted) {
     stopAtmosphere();
-  } else if (currentAtmosphere.active) {
-    setAtmosphere(currentAtmosphere.chill, true);
+    pauseIosBridge();
+  } else {
+    enablePlaybackAudioSession();
+    ensureIosBridgePlaying();
+    if (currentAtmosphere.active) {
+      setAtmosphere(currentAtmosphere.chill, true);
+    }
   }
 }
 
@@ -144,7 +344,7 @@ function playTone(
   { type = 'sine', gain = 0.2, delay = 0, freqEnd = null, attack = 0.008 } = {}
 ) {
   runWhenReady((ctx, bus) => {
-    const now = ctx.currentTime + delay;
+    const now = Math.max(ctx.currentTime, 0) + Math.max(delay, 0.008);
     const osc = ctx.createOscillator();
     const vol = ctx.createGain();
     osc.type = type;
@@ -179,7 +379,7 @@ function playNoiseBurst(
 
     const filter = ctx.createBiquadFilter();
     filter.type = type;
-    const now = ctx.currentTime + delay;
+    const now = Math.max(ctx.currentTime, 0) + Math.max(delay, 0.008);
     filter.frequency.setValueAtTime(freq, now);
     filter.Q.setValueAtTime(q, now);
 
@@ -196,9 +396,9 @@ function playNoiseBurst(
 }
 
 // Warm glass/table confirmation chime played right after unlocking audio
-export function playStartChime() {
-  playTone(587.33, 0.18, { type: 'sine', gain: 0.24, delay: 0, attack: 0.005 });
-  playTone(880, 0.26, { type: 'triangle', gain: 0.22, delay: 0.06, attack: 0.005 });
+export function playStartChime(delayOffset = 0) {
+  playTone(587.33, 0.18, { type: 'sine', gain: 0.26, delay: delayOffset, attack: 0.005 });
+  playTone(880, 0.28, { type: 'triangle', gain: 0.24, delay: delayOffset + 0.06, attack: 0.005 });
 }
 
 // Bill folder slam onto marble table (sub thud + phone-speaker mid punch + crisp paper slap)
@@ -404,10 +604,10 @@ export function setAtmosphere(chillPercent, active) {
         tinnitusOsc = ctx.createOscillator();
         tinnitusGain = ctx.createGain();
         tinnitusOsc.type = 'sine';
-        tinnitusOsc.frequency.setValueAtTime(4200, ctx.currentTime);
-        tinnitusGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        tinnitusOsc.frequency.setValueAtTime(4200, Math.max(ctx.currentTime, 0));
+        tinnitusGain.gain.setValueAtTime(0.0001, Math.max(ctx.currentTime, 0));
         const targetGain = currentAtmosphere.chill >= 90 ? 0.022 : 0.014;
-        tinnitusGain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 1.2);
+        tinnitusGain.gain.linearRampToValueAtTime(targetGain, Math.max(ctx.currentTime, 0) + 1.2);
         tinnitusOsc.connect(tinnitusGain);
         tinnitusGain.connect(bus);
         tinnitusOsc.start();
