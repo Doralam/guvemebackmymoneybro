@@ -205,6 +205,29 @@ export function playStampSlam() {
   playNoiseBurst(0.14, { freq: 1100, q: 0.9, gain: 0.11, type: 'bandpass' });
 }
 
+export function playLeatherSlap() {
+  playTone(132, 0.11, { type: 'sine', gain: 0.14, freqEnd: 52 });
+  playNoiseBurst(0.085, { freq: 950, q: 1.1, gain: 0.1, type: 'bandpass' });
+}
+
+export function playTableThud() {
+  playTone(115, 0.28, { type: 'sine', gain: 0.22, freqEnd: 36 });
+  playTone(74, 0.22, { type: 'triangle', gain: 0.1, delay: 0.015, freqEnd: 28 });
+  playNoiseBurst(0.12, { freq: 420, q: 1.0, gain: 0.12, type: 'lowpass' });
+}
+
+export function playPhoneBuzz() {
+  playTone(155, 0.18, { type: 'sawtooth', gain: 0.042, delay: 0, freqEnd: 148 });
+  playTone(168, 0.18, { type: 'triangle', gain: 0.032, delay: 0 });
+  playTone(155, 0.22, { type: 'sawtooth', gain: 0.042, delay: 0.25, freqEnd: 146 });
+  playTone(168, 0.22, { type: 'triangle', gain: 0.032, delay: 0.25 });
+}
+
+export function playChairLeave(index = 0) {
+  playNoiseBurst(0.18, { freq: 620 + index * 90, q: 2.2, gain: 0.055, delay: 0, type: 'bandpass' });
+  playTone(210 + index * 32, 0.09, { type: 'triangle', gain: 0.025, delay: 0.04, freqEnd: 165 + index * 20 });
+}
+
 function stopAtmosphere() {
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);
