@@ -555,6 +555,19 @@ export function playChairLeave(index = 0) {
   playTone(215 + index * 32, 0.1, { type: 'triangle', gain: 0.12, delay: 0.04, freqEnd: 165 + index * 20 });
 }
 
+// Bright crystalline champagne glass clink for the celebration toast
+export function playCelebrationClink() {
+  playTone(1760, 0.26, { type: 'sine', gain: 0.22, delay: 0, attack: 0.003 });
+  playTone(2637, 0.26, { type: 'triangle', gain: 0.16, delay: 0.025, attack: 0.003 });
+  playTone(3520, 0.26, { type: 'sine', gain: 0.12, delay: 0.05, attack: 0.003 });
+}
+
+// Crisp dual-click iPhone/camera shutter snap for IG food photos & OOTD flashes
+export function playCameraFlash() {
+  playNoiseBurst(0.035, { freq: 3200, q: 1.8, gain: 0.28, delay: 0, type: 'highpass' });
+  playNoiseBurst(0.035, { freq: 1900, q: 1.4, gain: 0.28, delay: 0.055, type: 'bandpass' });
+}
+
 function stopAtmosphere() {
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);

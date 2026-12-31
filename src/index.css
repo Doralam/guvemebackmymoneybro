@@ -328,6 +328,46 @@ textarea {
   50% { transform: translateY(3px); opacity: 1; }
 }
 
+@keyframes pov-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0) rotateZ(0deg); }
+  50% { transform: translate3d(0, -3px, 0) rotateZ(0.35deg); }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -24px, 0) rotate(0deg) scale(0.8); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: translate3d(18px, 460px, 0) rotate(520deg) scale(1); opacity: 0; }
+}
+
+@keyframes camera-flash-burst {
+  0% { opacity: 0; }
+  12% { opacity: 0.82; }
+  100% { opacity: 0; }
+}
+
+@keyframes shockwave-ring {
+  0% { transform: scale(0.3); opacity: 0.95; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes order-tag-float {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.88); }
+  18% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  88% { opacity: 1; transform: translate3d(0, -10px, 0) scale(1); }
+  100% { opacity: 0.92; transform: translate3d(0, -14px, 0) scale(0.98); }
+}
+
+@keyframes dizzy-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes seat-idle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
 .anim-shake-light { animation: shake-light 0.22s linear infinite; }
 .anim-shake-hard { animation: shake-hard 0.28s linear infinite; }
 .anim-pulse-crimson { animation: pulse-crimson 1.4s ease-in-out infinite; }
@@ -362,6 +402,13 @@ textarea {
 .anim-premise-line { opacity: 0; animation: premise-line-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .anim-suspect-bubble { animation: suspect-bubble-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .anim-tap-bounce { animation: tap-prompt-bounce 0.95s ease-in-out infinite; }
+.anim-pov-breathe { animation: pov-breathe 6.5s ease-in-out infinite; }
+.anim-confetti { animation: confetti-fall 4.2s linear infinite; }
+.anim-camera-flash { animation: camera-flash-burst 0.42s ease-out forwards; }
+.anim-shockwave { animation: shockwave-ring 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.anim-order-tag { animation: order-tag-float 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-dizzy-spin { animation: dizzy-spin 3.2s linear infinite; }
+.anim-seat-idle { animation: seat-idle 3.8s ease-in-out infinite; }
 
 .speed-lines-bg {
   background-image: repeating-linear-gradient(
