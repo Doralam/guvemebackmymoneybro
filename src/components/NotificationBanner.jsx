@@ -1,8 +1,11 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
+import { CharacterAvatar } from './CharacterAvatar';
+import { getChatSenderAvatarId } from '../data/characters';
 
-export default function NotificationBanner({ notification, onTap, onDismiss }) {
+export default function NotificationBanner({ notification, yoyoRevealed = false, onTap, onDismiss }) {
   if (!notification) return null;
+  const avatarId = notification.senderId || getChatSenderAvatarId(notification.chatId);
 
   return (
     <button
@@ -11,8 +14,11 @@ export default function NotificationBanner({ notification, onTap, onDismiss }) {
       onClick={() => onTap(notification.chatId)}
       className="anim-toast-drop absolute top-11 left-3 right-3 z-[80] flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#1f2c34]/95 backdrop-blur-md border border-white/15 shadow-[0_14px_34px_rgba(0,0,0,0.65)] text-left cursor-pointer active:scale-[0.98] transition"
     >
-      <div className="w-9 h-9 rounded-xl bg-[#00a884] flex items-center justify-center shrink-0 shadow-inner">
-        <MessageCircle className="w-5 h-5 text-white fill-white/20" />
+      <div className="relative shrink-0">
+        <CharacterAvatar charId={avatarId} size={38} yoyoRevealed={yoyoRevealed} />
+        <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#00a884] border border-[#1f2c34] flex items-center justify-center shadow">
+          <MessageCircle className="w-2.5 h-2.5 text-white fill-white/25" />
+        </span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">

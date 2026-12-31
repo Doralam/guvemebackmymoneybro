@@ -19,6 +19,11 @@ export const CHARACTERS = {
     bg: '#500724',
     emoji: '🎂',
     bio: '升 Senior Exec 當自己做咗 CEO，自帶蛋糕仲想免單',
+    avatarImg: '/assets/intro/cutin_bianca.png',
+    avatarPos: '53% 26%',
+    avatarScale: 1.55,
+    avatarOrigin: '53% 26%',
+    cropBox: [0.33, 0.08, 0.42, 0.42],
   },
   ceci: {
     id: 'ceci',
@@ -29,6 +34,11 @@ export const CHARACTERS = {
     bg: '#14532d',
     emoji: '🍵',
     bio: '大谷舔到盡，細谷捅到出血，四面人大 Boss',
+    avatarImg: '/assets/intro/cutin_ceci_queena.png',
+    avatarPos: '34% 28%',
+    avatarScale: 2.35,
+    avatarOrigin: '34% 28%',
+    cropBox: [0.16, 0.08, 0.36, 0.48],
   },
   hayden: {
     id: 'hayden',
@@ -39,6 +49,11 @@ export const CHARACTERS = {
     bg: '#1e3a8a',
     emoji: '🥩',
     bio: '充大頭叫和牛紅酒，轉頭計你張卡回贈同 Asia Miles',
+    avatarImg: '/assets/intro/cutin_hayden.png',
+    avatarPos: '52% 28%',
+    avatarScale: 1.55,
+    avatarOrigin: '52% 28%',
+    cropBox: [0.32, 0.09, 0.42, 0.42],
   },
   queena: {
     id: 'queena',
@@ -49,6 +64,11 @@ export const CHARACTERS = {
     bg: '#78350f',
     emoji: '🍷',
     bio: '口講減肥食三條菜，實質偷食和牛隊半支十四代',
+    avatarImg: '/assets/intro/cutin_ceci_queena.png',
+    avatarPos: '63% 30%',
+    avatarScale: 2.35,
+    avatarOrigin: '63% 30%',
+    cropBox: [0.46, 0.10, 0.36, 0.48],
   },
   jayden: {
     id: 'jayden',
@@ -59,6 +79,11 @@ export const CHARACTERS = {
     bg: '#7c2d12',
     emoji: '💘',
     bio: '無通知空降帶新女，兄弟谷吹水包底，私訊求封頂',
+    avatarImg: '/assets/intro/cutin_jayden_yoyo.png',
+    avatarPos: '40% 24%',
+    avatarScale: 2.35,
+    avatarOrigin: '40% 24%',
+    cropBox: [0.24, 0.06, 0.34, 0.45],
   },
   yoyo: {
     id: 'yoyo',
@@ -71,6 +96,11 @@ export const CHARACTERS = {
     bg: '#831843',
     emoji: '🎀',
     bio: '空降唔打招呼，話自己計 0.5 份仲偷偷過數 $250',
+    avatarImg: '/assets/intro/cutin_jayden_yoyo.png',
+    avatarPos: '66% 40%',
+    avatarScale: 2.55,
+    avatarOrigin: '66% 40%',
+    cropBox: [0.49, 0.25, 0.33, 0.44],
   },
   bosco: {
     id: 'bosco',
@@ -81,6 +111,11 @@ export const CHARACTERS = {
     bg: '#0c4a6e',
     emoji: '🍺',
     bio: '飲最多掃走 3 盒剩菜，埋單即刻斷片已讀不回',
+    avatarImg: '/assets/intro/cutin_bosco.png',
+    avatarPos: '43% 30%',
+    avatarScale: 1.65,
+    avatarOrigin: '43% 30%',
+    cropBox: [0.23, 0.11, 0.42, 0.42],
   },
 };
 
@@ -210,4 +245,13 @@ export function getDisplayChar(charId, yoyoRevealed = false) {
     };
   }
   return c;
+}
+
+export function getChatSenderAvatarId(chatId) {
+  if (chatId === 'pilates') return 'ceci';
+  if (chatId === 'japan') return 'bianca';
+  if (chatId === 'bros') return 'jayden';
+  if (chatId === 'main') return 'bianca';
+  const room = CHAT_ROOMS[chatId];
+  return room?.targetId || 'bianca';
 }

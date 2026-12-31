@@ -4,122 +4,49 @@ import { getDisplayChar } from '../data/characters';
 export function CharacterAvatar({ charId, size = 34, yoyoRevealed = false, dimmed = false, className = '' }) {
   const c = getDisplayChar(charId, yoyoRevealed);
   const showUnknown = charId === 'yoyo' && !yoyoRevealed;
+  const hasPhoto = !showUnknown && Boolean(c.avatarImg);
 
   return (
     <div
       className={`relative rounded-full overflow-hidden shrink-0 flex items-center justify-center border ${
-        dimmed ? 'grayscale opacity-45 border-slate-600' : 'border-white/20'
+        dimmed ? 'grayscale opacity-45 border-slate-600' : 'border-white/25 shadow-sm'
       } ${className}`}
       style={{
         width: size,
         height: size,
-        background: showUnknown ? '#334155' : c.bg,
+        background: showUnknown
+          ? '#334155'
+          : hasPhoto
+            ? `radial-gradient(circle at 50% 30%, ${c.color}55 0%, ${c.bg} 100%)`
+            : `linear-gradient(135deg, ${c.color} 0%, ${c.bg} 100%)`,
       }}
       title={c.fullLabel}
     >
-      <svg viewBox="0 0 40 40" className="w-full h-full">
-        {/* Background halo */}
-        <circle cx="20" cy="20" r="19" fill={showUnknown ? '#1e293b' : c.bg} />
-        <circle cx="20" cy="36" r="13" fill={showUnknown ? '#334155' : c.color} opacity="0.28" />
-
-        {showUnknown ? (
-          <>
-            <circle cx="20" cy="15" r="6" fill="#64748b" />
-            <path d="M10 34 C10 26 30 26 30 34" fill="#64748b" />
-            <text x="20" y="21" textAnchor="middle" fill="#e2e8f0" fontSize="13" fontWeight="900">
-              ?
-            </text>
-          </>
-        ) : (
-          <>
-            {/* Hair / Silhouette by character */}
-            {charId === 'bianca' && (
-              <>
-                <path d="M9 17 C9 8 31 8 31 17 L32 31 L8 31 Z" fill="#831843" />
-                <polygon points="15,10 18,4 20,8 22,4 25,10" fill="#fbbf24" />
-              </>
-            )}
-            {charId === 'ceci' && (
-              <path d="M10 16 C10 7 30 7 30 16 L31 28 L9 28 Z" fill="#14532d" />
-            )}
-            {charId === 'queena' && (
-              <path d="M8 18 C8 7 32 7 32 18 L33 32 L7 32 Z" fill="#92400e" />
-            )}
-            {charId === 'yoyo' && (
-              <>
-                <path d="M10 17 C10 8 30 8 30 17 L31 29 L9 29 Z" fill="#9d174d" />
-                <circle cx="27" cy="11" r="3" fill="#f9a8d4" />
-              </>
-            )}
-            {charId === 'hayden' && (
-              <path d="M11 16 C11 8 29 8 29 14 L29 17 L11 17 Z" fill="#1e293b" />
-            )}
-            {charId === 'jayden' && (
-              <>
-                <path d="M10 15 Q20 6 30 15 L32 15 L10 15 Z" fill="#c2410c" />
-                <rect x="9" y="13" width="24" height="3" rx="1.5" fill="#fb923c" />
-              </>
-            )}
-            {charId === 'bosco' && (
-              <path d="M11 16 C11 9 29 9 29 16 Z" fill="#0f172a" />
-            )}
-            {charId === 'you' && (
-              <path d="M11 16 C11 8 29 8 29 16 Z" fill="#065f46" />
-            )}
-
-            {/* Face */}
-            <circle cx="20" cy="19" r="7.5" fill="#fde6d2" />
-
-            {/* Flushed cheeks for Bosco & Queena */}
-            {(charId === 'bosco' || charId === 'queena') && (
-              <>
-                <circle cx="15.5" cy="21" r="1.7" fill="#fb7185" opacity="0.65" />
-                <circle cx="24.5" cy="21" r="1.7" fill="#fb7185" opacity="0.65" />
-              </>
-            )}
-
-            {/* Eyes */}
-            {charId === 'bosco' ? (
-              <>
-                <line x1="15.5" y1="18.5" x2="18.5" y2="18.5" stroke="#1e293b" strokeWidth="1.4" strokeLinecap="round" />
-                <line x1="21.5" y1="18.5" x2="24.5" y2="18.5" stroke="#1e293b" strokeWidth="1.4" strokeLinecap="round" />
-              </>
-            ) : charId === 'ceci' ? (
-              <>
-                <circle cx="17" cy="18.5" r="1.1" fill="#1e293b" />
-                <circle cx="23" cy="18.5" r="1.1" fill="#1e293b" />
-                <path d="M16 16.5 L18.5 17.2 M24 16.5 L21.5 17.2" stroke="#14532d" strokeWidth="0.9" />
-              </>
-            ) : (
-              <>
-                <circle cx="17" cy="18.5" r="1.15" fill="#1e293b" />
-                <circle cx="23" cy="18.5" r="1.15" fill="#1e293b" />
-              </>
-            )}
-
-            {/* Mouth */}
-            {charId === 'hayden' ? (
-              <path d="M17 22.8 Q20 24.4 23.5 22.2" stroke="#1e293b" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-            ) : charId === 'bianca' || charId === 'yoyo' ? (
-              <path d="M17.2 22.4 Q20 24.8 22.8 22.4" stroke="#be185d" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-            ) : charId === 'you' ? (
-              <path d="M17 23 L23 23" stroke="#065f46" strokeWidth="1.2" strokeLinecap="round" />
-            ) : (
-              <path d="M17.5 22.5 Q20 23.8 22.5 22.5" stroke="#1e293b" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-            )}
-
-            {/* Shoulders / outfit */}
-            <path d="M9 36 C9 28 31 28 31 36 Z" fill={c.color} />
-
-            {/* Hayden tie */}
-            {charId === 'hayden' && <polygon points="20,28 18.2,35 21.8,35" fill="#1e3a8a" />}
-          </>
-        )}
-      </svg>
+      {hasPhoto ? (
+        <img
+          src={c.avatarImg}
+          alt={c.name}
+          draggable={false}
+          className="w-full h-full object-cover select-none pointer-events-none"
+          style={{
+            objectPosition: c.avatarPos || '50% 20%',
+            transform: `scale(${c.avatarScale || 1.4})`,
+            transformOrigin: c.avatarOrigin || '50% 22%',
+          }}
+        />
+      ) : showUnknown ? (
+        <span className="font-black text-slate-200" style={{ fontSize: Math.max(11, size * 0.45) }}>
+          ?
+        </span>
+      ) : (
+        <span className="font-black text-white drop-shadow" style={{ fontSize: Math.max(11, size * 0.42) }}>
+          你
+        </span>
+      )}
 
       {/* Tiny corner badge for active character distinction */}
-      {!showUnknown && size >= 30 && (
-        <span className="absolute -bottom-0.5 -right-0.5 text-[9px] leading-none bg-[#0b141a]/90 rounded-full px-0.5 py-0.5">
+      {!showUnknown && size >= 32 && (
+        <span className="absolute -bottom-0.5 -right-0.5 text-[9px] leading-none bg-[#0b141a]/90 rounded-full px-0.5 py-0.5 border border-white/10">
           {c.emoji}
         </span>
       )}
@@ -171,67 +98,20 @@ export function EvidencePhoto({ type }) {
 
   if (type === 'vip_selfie') {
     return (
-      <div className="relative w-full rounded-lg overflow-hidden border border-amber-300/20 bg-[#1e110c] mb-1.5">
-        <svg viewBox="0 0 260 150" className="w-full h-auto block">
-          <defs>
-            <radialGradient id="vipGlow" cx="50%" cy="22%" r="65%">
-              <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.45" />
-              <stop offset="60%" stopColor="#7c2d12" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#1c100d" stopOpacity="1" />
-            </radialGradient>
-            <linearGradient id="tableGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#451a03" />
-              <stop offset="100%" stopColor="#1c0d07" />
-            </linearGradient>
-          </defs>
-          <rect width="260" height="150" fill="url(#vipGlow)" />
-          {/* Warm chandelier bokeh */}
-          <circle cx="48" cy="24" r="14" fill="#fde68a" opacity="0.24" />
-          <circle cx="132" cy="18" r="22" fill="#fbbf24" opacity="0.26" />
-          <circle cx="212" cy="28" r="16" fill="#fed7aa" opacity="0.2" />
-          <circle cx="88" cy="36" r="6" fill="#fef08a" opacity="0.45" />
-          <circle cx="176" cy="32" r="7" fill="#fef08a" opacity="0.38" />
-          {/* Happy silhouettes raising glasses */}
-          <g opacity="0.88">
-            <circle cx="54" cy="70" r="12" fill="#f9a8d4" />
-            <circle cx="96" cy="64" r="13" fill="#4ade80" />
-            <circle cx="130" cy="58" r="14" fill="#f472b6" />
-            <circle cx="166" cy="65" r="13" fill="#f59e0b" />
-            <circle cx="206" cy="72" r="12" fill="#60a5fa" />
-            <path d="M36 105 C36 86 72 86 72 105 Z" fill="#9d174d" />
-            <path d="M76 105 C76 82 116 82 116 105 Z" fill="#166534" />
-            <path d="M108 105 C108 78 152 78 152 105 Z" fill="#be185d" />
-            <path d="M148 105 C148 82 184 82 184 105 Z" fill="#b45309" />
-            <path d="M188 105 C188 86 224 86 224 105 Z" fill="#1d4ed8" />
-          </g>
-          {/* Clinking champagne glasses */}
-          <g transform="translate(115, 28) rotate(-14)">
-            <rect x="0" y="0" width="9" height="18" rx="2" fill="#fef08a" opacity="0.92" />
-            <line x1="4.5" y1="18" x2="4.5" y2="28" stroke="#fef08a" strokeWidth="1.5" />
-          </g>
-          <g transform="translate(136, 26) rotate(14)">
-            <rect x="0" y="0" width="9" height="18" rx="2" fill="#fef08a" opacity="0.92" />
-            <line x1="4.5" y1="18" x2="4.5" y2="28" stroke="#fef08a" strokeWidth="1.5" />
-          </g>
-          <text x="130" y="24" textAnchor="middle" fill="#fff7ed" fontSize="11" fontWeight="900">
-            ✨
-          </text>
-          {/* VIP Hotpot tabletop */}
-          <rect x="0" y="102" width="260" height="48" fill="url(#tableGrad)" />
-          <ellipse cx="130" cy="118" rx="54" ry="18" fill="#d6d3d1" stroke="#a8a29e" strokeWidth="2.5" />
-          <ellipse cx="130" cy="117" rx="46" ry="13" fill="#b91c1c" />
-          <ellipse cx="130" cy="117" rx="42" ry="10" fill="#ea580c" opacity="0.7" />
-          {/* Steam wisps */}
-          <path d="M112 104 Q106 94 114 86" stroke="#fff" strokeWidth="1.8" fill="none" opacity="0.45" strokeLinecap="round" />
-          <path d="M134 102 Q140 91 132 82" stroke="#fff" strokeWidth="1.8" fill="none" opacity="0.4" strokeLinecap="round" />
-          <rect x="8" y="8" width="112" height="19" rx="5" fill="rgba(0,0,0,0.58)" />
-          <text x="15" y="21" fill="#fde68a" fontSize="9.5" fontWeight="800" fontFamily="monospace">
-            滾得奢 VIP · 22:45
-          </text>
-          <text x="252" y="141" textAnchor="end" fill="#fed7aa" fontSize="9.5" fontWeight="700">
-            Big Girl Promo 🥂
-          </text>
-        </svg>
+      <div className="relative w-full h-[146px] rounded-lg overflow-hidden border border-amber-300/25 bg-[#1e110c] mb-1.5">
+        <img
+          src="/assets/intro/bg_vip_room.jpg"
+          alt="滾得奢 VIP 房實景"
+          draggable={false}
+          className="w-full h-full object-cover object-center"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
+        <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/65 backdrop-blur-sm text-[9.5px] font-extrabold font-mono-num text-amber-200 border border-amber-300/25">
+          滾得奢 VIP · 22:45
+        </div>
+        <div className="absolute bottom-1.5 right-2 text-[10px] font-bold text-amber-100 drop-shadow">
+          Big Girl Promo 🥂
+        </div>
       </div>
     );
   }

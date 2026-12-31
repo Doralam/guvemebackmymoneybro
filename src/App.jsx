@@ -816,6 +816,7 @@ export default function App() {
 
           <NotificationBanner
             notification={toast}
+            yoyoRevealed={yoyoRevealed}
             onTap={handleSelectChat}
             onDismiss={() => setToast(null)}
           />

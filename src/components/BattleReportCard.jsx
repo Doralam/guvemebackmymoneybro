@@ -3,6 +3,8 @@ import { Download, RotateCcw, Lock, Trophy, CheckCircle2 } from 'lucide-react';
 import { ENDINGS, ENDING_ORDER } from '../data/endings';
 import { downloadBattleCardPng } from '../utils/cardCanvas';
 import { countUnlockedEndings } from '../utils/storage';
+import { CharacterAvatar } from './CharacterAvatar';
+import { ALL_OTHER_IDS } from '../data/characters';
 
 export default function BattleReportCard({
   ending,
@@ -107,11 +109,23 @@ export default function BattleReportCard({
         </div>
 
         {/* Mini stats */}
-        <div className="relative z-10 grid grid-cols-4 gap-1 bg-stone-200/70 rounded-xl p-2 text-center">
+        <div className="relative z-10 grid grid-cols-4 gap-1 bg-stone-200/70 rounded-xl p-2 text-center mb-3">
           <StatMini label="已收" val={`$${Math.round(totalCollected)}`} />
           <StatMini label="賣單" val={`$${Math.round(receiptSaleFee)}`} />
           <StatMini label="和平" val={`${Math.round(peace)}`} />
           <StatMini label="心寒" val={`${Math.round(maxChill)}%`} />
+        </div>
+
+        {/* 7 suspect anime portrait avatar strip */}
+        <div className="relative z-10 border-t border-dashed border-stone-400 pt-2.5 flex flex-col items-center">
+          <div className="text-[9.5px] font-black tracking-wider text-stone-500 uppercase mb-1.5">
+            今夜 7 位找數疑犯
+          </div>
+          <div className="flex items-center justify-center -space-x-2">
+            {ALL_OTHER_IDS.map((cid) => (
+              <CharacterAvatar key={cid} charId={cid} size={30} yoyoRevealed className="ring-2 ring-[#faf7f0]" />
+            ))}
+          </div>
         </div>
       </div>
 

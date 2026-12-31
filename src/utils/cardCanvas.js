@@ -1,4 +1,15 @@
 // Renders a crisp 1080 x 1920 (9:16) oil-stained receipt × screenshot battle card PNG
+import { ALL_OTHER_IDS, CHARACTERS } from '../data/characters';
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -98,9 +109,9 @@ export async function generateBattleCardDataUrl({
 
   // Oil-stained thermal receipt body
   const rx = 86;
-  const ry = 355;
+  const ry = 350;
   const rw = W - 172;
-  const rh = 1320;
+  const rh = 1355;
 
   ctx.fillStyle = '#faf7f0';
   ctx.fillRect(rx, ry, rw, rh);
@@ -241,13 +252,65 @@ export async function generateBattleCardDataUrl({
     ctx.fillText(st.val, cx, statY + 94);
   });
 
+  // 7 suspect anime portrait avatars (cached unique loads)
+  const avatarUrls = Array.from(new Set(ALL_OTHER_IDS.map((id) => CHARACTERS[id].avatarImg).filter(Boolean)));
+  const loadedMap = {};
+  await Promise.all(
+    avatarUrls.map(async (u) => {
+      loadedMap[u] = await loadImage(u);
+    })
+  );
+
+  const avY = ry + 1252;
+  const avR = 34;
+  const spacing = 62;
+  const startX = W / 2 - ((ALL_OTHER_IDS.length - 1) * spacing) / 2;
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#78716c';
+  ctx.font = '800 18px "Noto Sans TC", sans-serif';
+  ctx.fillText('今夜 7 位找數疑犯', W / 2, ry + 1206);
+
+  ALL_OTHER_IDS.forEach((cid, i) => {
+    const ch = CHARACTERS[cid];
+    const cx = startX + i * spacing;
+    const im = loadedMap[ch.avatarImg];
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, avY, avR, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = ch.bg || '#1e293b';
+    ctx.fill();
+    ctx.clip();
+    if (im && ch.cropBox) {
+      const [bx, by, bw, bh] = ch.cropBox;
+      ctx.drawImage(
+        im,
+        im.width * bx,
+        im.height * by,
+        im.width * bw,
+        im.height * bh,
+        cx - avR,
+        avY - avR,
+        avR * 2,
+        avR * 2
+      );
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#faf7f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, avY, avR, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
   // Faux thermal barcode
-  const bcY = ry + 1222;
+  const bcY = ry + 1300;
   let bx = rx + 110;
   ctx.fillStyle = '#1c1917';
   for (let i = 0; i < 64; i += 1) {
     const w = (i * 7 + chiliOilCount * 3) % 4 === 0 ? 8 : (i % 3 === 0 ? 4 : 2);
-    ctx.fillRect(bx, bcY, w, 58);
+    ctx.fillRect(bx, bcY, w, 32);
     bx += w + ((i * 3) % 5) + 3;
     if (bx > rx + rw - 110) break;
   }
