@@ -27,8 +27,10 @@ import {
   playMessageSent,
   playStampSlam,
   playWhatsAppDing,
+  resumeAudioIfNeeded,
   setAtmosphere,
   setMuted,
+  unlockAudio,
   vibrate,
 } from './utils/audio';
 import {
@@ -156,6 +158,12 @@ export default function App() {
     };
   }, [clearAllTimers]);
 
+  useEffect(() => {
+    const onPointerDown = () => resumeAudioIfNeeded();
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
   // Track max chill cleanly without nested state updaters
   useEffect(() => {
     setMaxChill((m) => Math.max(m, chill));
@@ -186,10 +194,19 @@ export default function App() {
 
   const unlockedCount = countUnlockedEndings(collection);
 
+  const handleEnableAudio = useCallback(() => {
+    setMuted(false);
+    setMutedState(false);
+    unlockAudio({ playConfirm: true });
+  }, []);
+
   const handleToggleMute = useCallback(() => {
     setMutedState((prev) => {
       const next = !prev;
       setMuted(next);
+      if (!next) {
+        unlockAudio({ playConfirm: true });
+      }
       return next;
     });
   }, []);
@@ -278,7 +295,7 @@ export default function App() {
   );
 
   const loadBeatIntoChat = useCallback(
-    (index, latestFlags = flags) => {
+    (index, latestFlags = flags, options = {}) => {
       const beat = STORY_BEATS[index];
       if (!beat) {
         setClock('02:15');
@@ -322,11 +339,7 @@ export default function App() {
         return true;
       });
 
-      if (beat.typingCharId) {
-        setTypingInfo({ chatId: beat.chatId, charId: beat.typingCharId });
-      }
-
-      schedule(() => {
+      const deliverBeat = () => {
         setTypingInfo(null);
         appendMessages(beat.chatId, visibleMsgs);
         setBeatReady(true);
@@ -335,7 +348,19 @@ export default function App() {
         if (beat.chatId !== activeChatRef.current && beat.notify) {
           showToast(beat.notify);
         }
-      }, 480);
+      };
+
+      const typingDelay = options.typingDelay ?? 480;
+      if (typingDelay <= 0) {
+        deliverBeat();
+        return;
+      }
+
+      if (beat.typingCharId) {
+        setTypingInfo({ chatId: beat.chatId, charId: beat.typingCharId });
+      }
+
+      schedule(deliverBeat, typingDelay);
     },
     [flags, playerVents, billState.shares, appendMessages, showToast, schedule]
   );
@@ -399,6 +424,7 @@ export default function App() {
     }
 
     setPhase('playing');
+    setTypingInfo({ chatId: 'main', charId: 'bianca' });
 
     if (!skipped) {
       setHudSlamming(true);
@@ -412,15 +438,20 @@ export default function App() {
       schedule(() => setShowStartStamp(false), 1250);
     }
 
+    const beat0At = skipped ? 480 : 1200;
+    const pilatesAt = beat0At + 1500;
+    const japanAt = pilatesAt + 3100;
+
     // Fire Beat 0 (Bianca birthday-exempt reply flows straight under player's $8,000 message)
     schedule(() => {
-      loadBeatIntoChat(0, INITIAL_FLAGS);
-    }, skipped ? 120 : 520);
+      if (phaseRef.current !== 'playing') return;
+      loadBeatIntoChat(0, INITIAL_FLAGS, { typingDelay: 0 });
+    }, beat0At);
 
-    // Follow up with teaser push notifications for pilates & japan private groups
+    // Private group #1 (pilates) pops 1.5s after Bianca's reply
     schedule(() => {
       if (phaseRef.current !== 'playing') return;
-      setUnlockedChats((prev) => Array.from(new Set([...prev, 'pilates', 'japan'])));
+      setUnlockedChats((prev) => Array.from(new Set([...prev, 'pilates'])));
       appendMessages('pilates', [
         {
           id: 'teaser_pilates_0',
@@ -430,15 +461,19 @@ export default function App() {
         },
       ]);
       playWhatsAppDing();
-      showToast({
-        chatId: 'pilates',
-        title: '🧘🏻‍♀️ pilates & matcha 🍵',
-        body: 'Ceci：喂你哋見到頭先張單未……我真係頂 Bianca 唔順 👀',
-      });
-    }, skipped ? 950 : 2100);
+      if (activeChatRef.current !== 'pilates') {
+        showToast({
+          chatId: 'pilates',
+          title: '🧘🏻‍♀️ pilates & matcha 🍵',
+          body: 'Ceci：喂你哋見到頭先張單未……我真係頂 Bianca 唔順 👀',
+        });
+      }
+    }, pilatesAt);
 
+    // Private group #2 (japan) pops 3.1s after pilates
     schedule(() => {
       if (phaseRef.current !== 'playing') return;
+      setUnlockedChats((prev) => Array.from(new Set([...prev, 'japan'])));
       appendMessages('japan', [
         {
           id: 'teaser_japan_0',
@@ -447,13 +482,15 @@ export default function App() {
           text: 'Btw 陣間唔好喺大谷講呀，Queena 頭先飲清酒飲到好似開水喉咁…',
         },
       ]);
-      playWhatsAppDing();
-      showToast({
-        chatId: 'japan',
-        title: '去日本未 🇯🇵✈️',
-        body: 'Bianca：Queena 頭先飲清酒飲到好似開水喉咁…',
-      });
-    }, skipped ? 1900 : 4500);
+      if (phaseRef.current === 'playing' && activeChatRef.current !== 'japan') {
+        playWhatsAppDing();
+        showToast({
+          chatId: 'japan',
+          title: '去日本未 🇯🇵✈️',
+          body: 'Bianca：Queena 頭先飲清酒飲到好似開水喉咁…',
+        });
+      }
+    }, japanAt);
   };
 
   const handleSelectChat = (chatId) => {
@@ -771,6 +808,7 @@ export default function App() {
           unlockedCount={unlockedCount}
           muted={muted}
           onToggleMute={handleToggleMute}
+          onEnableAudio={handleEnableAudio}
           onOpenGallery={() => {
             const firstUnlocked = Object.keys(collection)[0] || 'fake_best_actor';
             setActiveEndingId(firstUnlocked);

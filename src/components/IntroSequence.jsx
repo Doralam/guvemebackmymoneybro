@@ -14,18 +14,31 @@ import {
 } from 'lucide-react';
 import { CharacterAvatar, EvidencePhoto } from './CharacterAvatar';
 import {
-  playChairLeave,
+  playBillSlam,
+  playCharTypingTick,
+  playCutinSlash,
   playFaceIdUnlock,
   playHeartacheThud,
-  playLeatherSlap,
   playMessageSent,
   playPhoneBuzz,
   playPosBeep,
   playTableThud,
-  playTypingTick,
   unlockAudio,
   vibrate,
 } from '../utils/audio';
+
+const INTRO_ASSET_URLS = [
+  '/assets/intro/bg_vip_room.jpg',
+  '/assets/intro/pov_waiter_pos.jpg',
+  '/assets/intro/cutin_bianca.png',
+  '/assets/intro/cutin_hayden.png',
+  '/assets/intro/cutin_jayden_yoyo.png',
+  '/assets/intro/cutin_ceci_queena.png',
+  '/assets/intro/cutin_bosco.png',
+  '/assets/intro/pov_hand_card.png',
+];
+
+const PRELOAD_CACHE = new Map();
 
 const OPENING_CHOICES = [
   {
@@ -70,8 +83,10 @@ const CUTINS = [
   {
     id: 'bianca',
     img: '/assets/intro/cutin_bianca.png',
+    badge: 'Bianca｜升職壽星 • 藉口閃人',
     speaker: 'Bianca (升職壽星🎂)',
     line: '哎呀我去補個妝先～💅',
+    audioChar: 'bianca',
     side: 'right',
     bgGrad: 'linear-gradient(125deg, #500724 0%, #9d174d 55%, #1e0a14 100%)',
     border: '#f472b6',
@@ -80,8 +95,10 @@ const CUTINS = [
   {
     id: 'hayden',
     img: '/assets/intro/cutin_hayden.png',
+    badge: 'Hayden｜金融 Bro • 扮忙逃走',
     speaker: 'Hayden (金融Bro🥩)',
     line: '喂老細搵我聽個 call！📱',
+    audioChar: 'hayden',
     side: 'left',
     bgGrad: 'linear-gradient(125deg, #0f172a 0%, #1e3a8a 58%, #091124 100%)',
     border: '#60a5fa',
@@ -91,8 +108,10 @@ const CUTINS = [
   {
     id: 'jayden_yoyo',
     img: '/assets/intro/cutin_jayden_yoyo.png',
+    badge: 'Jayden & Yoyo｜空降情侶 • 雙雙開溜',
     speaker: 'Jayden & Yoyo',
     line: '我哋落樓攞車先！🚗',
+    audioChar: 'jayden',
     side: 'right',
     bgGrad: 'linear-gradient(125deg, #431407 0%, #9a3412 52%, #500724 100%)',
     border: '#fb923c',
@@ -101,8 +120,10 @@ const CUTINS = [
   {
     id: 'ceci_queena',
     img: '/assets/intro/cutin_ceci_queena.png',
+    badge: 'Ceci & Queena｜偽閨蜜組 • 趁機走佬',
     speaker: 'Ceci & Queena',
     line: '去鏡前影埋張 OOTD！📸',
+    audioChar: 'ceci',
     side: 'left',
     bgGrad: 'linear-gradient(125deg, #052e16 0%, #166534 50%, #78350f 100%)',
     border: '#4ade80',
@@ -111,8 +132,10 @@ const CUTINS = [
   {
     id: 'bosco',
     img: '/assets/intro/cutin_bosco.png',
+    badge: 'Bosco｜扮醉大爺 • 就地斷片',
     speaker: 'Bosco (扮醉大爺🍺)',
     line: '唔…我仲飲得……Zzz 🍺',
+    audioChar: 'bosco',
     side: 'right',
     bgGrad: 'linear-gradient(125deg, #0c4a6e 0%, #075985 55%, #09131c 100%)',
     border: '#38bdf8',
@@ -121,7 +144,14 @@ const CUTINS = [
   },
 ];
 
-const SILENCE_LINE = '……成間 VIP 房靜晒，得返你一個坐定定。';
+const BILL_PIVOT_LINE = '張單一放低，全場眼神即刻閃縮……';
+const SILENCE_LINE = '……轉眼間對面 6 張凳空晒，得返你一個坐定定。';
+const TIME_BRIDGE_LINE = '15 分鐘後 • 23:30 返到屋企，依然零人主動提夾錢……';
+
+function shouldTickForChar(ch) {
+  if (!ch) return false;
+  return !/[\s…～！、，。·•?!.,\-\u200d\ufe0f]/u.test(ch) && !/\p{Extended_Pictographic}/u.test(ch);
+}
 
 function buildSentIntroMsg(choice, ticks = 'blue') {
   return {
@@ -141,17 +171,21 @@ export default function IntroSequence({
   onOpenGallery,
   muted = false,
   onToggleMute,
+  onEnableAudio,
 }) {
-  // 'shot1_establish' | 'shot2_cutins' | 'shot3_silence' | 'shot4_pos_tap' | 'shot5_phone_zoom' | 'lockscreen' | 'first_message'
-  const [shot, setShot] = useState('shot1_establish');
+  // 'cover' | 'shot1_establish' | 'shot2_cutins' | 'shot3_silence' | 'shot4_pos_tap' | 'shot5_phone_zoom' | 'time_bridge' | 'lockscreen' | 'first_message'
+  const [shot, setShot] = useState('cover');
+  const [coverExiting, setCoverExiting] = useState(false);
+  const [assetsReady, setAssetsReady] = useState(false);
   const [billShown, setBillShown] = useState(false);
-  const [cutIdx, setCutIdx] = useState(0);
+  const [billPivotShown, setBillPivotShown] = useState(false);
+  const [cutIdx, setCutIdx] = useState(-1);
   const [typedText, setTypedText] = useState('');
   const [boscoSlumped, setBoscoSlumped] = useState(false);
   const [microShake, setMicroShake] = useState(false);
 
   // Shot 4: POS cross-fade + First-Person card tap
-  const [posReady, setPosReady] = useState(false);
+  const [handRaised, setHandRaised] = useState(false);
   const [approved, setApproved] = useState(false);
   const [bankSmsVisible, setBankSmsVisible] = useState(false);
   const [nfcRipple, setNfcRipple] = useState(false);
@@ -160,7 +194,7 @@ export default function IntroSequence({
   const dragStartYRef = useRef(0);
   const draggedEnoughRef = useRef(false);
 
-  // Shot 5: Zoom into tabletop phone -> Lock Screen -> WhatsApp
+  // Shot 5: Zoom into tabletop phone -> Time bridge -> Lock Screen -> WhatsApp
   const [phoneBuzzing, setPhoneBuzzing] = useState(false);
   const [faceUnlocked, setFaceUnlocked] = useState(false);
   const [lockSliding, setLockSliding] = useState(false);
@@ -183,29 +217,59 @@ export default function IntroSequence({
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
-  // Preload all 8 anime assets immediately for 60fps stutter-free playback
+  // Preload & decode all 8 anime assets during cover screen for zero-flicker playback
   useEffect(() => {
-    const urls = [
-      '/assets/intro/bg_vip_room.jpg',
-      '/assets/intro/pov_waiter_pos.jpg',
-      '/assets/intro/cutin_bianca.png',
-      '/assets/intro/cutin_hayden.png',
-      '/assets/intro/cutin_jayden_yoyo.png',
-      '/assets/intro/cutin_ceci_queena.png',
-      '/assets/intro/cutin_bosco.png',
-      '/assets/intro/pov_hand_card.png',
-    ];
-    urls.forEach((u) => {
-      const img = new window.Image();
-      img.src = u;
+    let cancelled = false;
+    const decodeJobs = INTRO_ASSET_URLS.map((url) => {
+      let img = PRELOAD_CACHE.get(url);
+      if (!img) {
+        img = new window.Image();
+        img.decoding = 'async';
+        img.src = url;
+        PRELOAD_CACHE.set(url, img);
+      }
+      if (typeof img.decode === 'function') {
+        return img.decode().catch(() => {});
+      }
+      return new Promise((resolve) => {
+        if (img.complete) {
+          resolve();
+          return;
+        }
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+      });
     });
+
+    Promise.all(decodeJobs).then(() => {
+      if (!cancelled) setAssetsReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Reusable typewriter driver
+  // Reusable Ace Attorney-style typewriter driver
   useEffect(() => {
     let target = '';
-    if (shot === 'shot2_cutins' && CUTINS[cutIdx]) target = CUTINS[cutIdx].line;
-    if (shot === 'shot3_silence') target = SILENCE_LINE;
+    let charVoice = 'narrator';
+    let stepMs = 42;
+
+    if (shot === 'shot1_establish' && billPivotShown) {
+      target = BILL_PIVOT_LINE;
+      charVoice = 'narrator';
+      stepMs = 46;
+    } else if (shot === 'shot2_cutins' && cutIdx >= 0 && CUTINS[cutIdx]) {
+      target = CUTINS[cutIdx].line;
+      charVoice = CUTINS[cutIdx].audioChar;
+      stepMs = 42;
+    } else if (shot === 'shot3_silence') {
+      target = SILENCE_LINE;
+      charVoice = 'narrator';
+      stepMs = 52;
+    }
+
     if (!target) {
       setTypedText('');
       return undefined;
@@ -216,46 +280,77 @@ export default function IntroSequence({
     setTypedText('');
     const iv = setInterval(() => {
       i += 1;
+      const ch = chars[i - 1];
       setTypedText(chars.slice(0, i).join(''));
-      if (i % 2 === 1 && shot === 'shot2_cutins') {
-        playTypingTick();
+      if (shouldTickForChar(ch)) {
+        playCharTypingTick(charVoice);
       }
       if (i >= chars.length) {
         clearInterval(iv);
       }
-    }, shot === 'shot3_silence' ? 58 : 42);
+    }, stepMs);
 
     return () => clearInterval(iv);
-  }, [shot, cutIdx]);
+  }, [shot, billPivotShown, cutIdx]);
 
-  // ==================== SHOT 1: ESTABLISH VIP ROOM + BILL IMPACT (0.0s - 3.0s) ====================
+  // Enter Shot 2 cleanly so Cut 1 animates smoothly from offscreen
+  const enterShot2Cutins = useCallback(() => {
+    clearTimers();
+    setCutIdx(-1);
+    setShot('shot2_cutins');
+    schedule(() => {
+      setCutIdx(0);
+    }, 35);
+  }, [clearTimers, schedule]);
+
+  // ==================== COVER CTA -> UNLOCK AUDIO -> SHOT 1 ====================
+  const handleStartFromCover = () => {
+    if (coverExiting) return;
+    if (onEnableAudio) {
+      onEnableAudio();
+    } else {
+      unlockAudio({ playConfirm: true });
+    }
+    vibrate(25);
+    setCoverExiting(true);
+    schedule(() => {
+      setShot('shot1_establish');
+    }, 320);
+  };
+
+  // ==================== SHOT 1: BILL SLAM (1.8s) + CAUSAL PIVOT (1.5s) ====================
   useEffect(() => {
     if (shot !== 'shot1_establish') return undefined;
+    setBillShown(false);
+    setBillPivotShown(false);
+
     schedule(() => {
       setBillShown(true);
       setMicroShake(true);
-      playLeatherSlap();
-      playTableThud();
+      playBillSlam();
       vibrate(55);
       schedule(() => setMicroShake(false), 300);
-    }, 980);
+    }, 350);
 
     schedule(() => {
-      setCutIdx(0);
-      setShot('shot2_cutins');
-    }, 3000);
+      setBillPivotShown(true);
+    }, 2150);
+
+    schedule(() => {
+      enterShot2Cutins();
+    }, 3650);
 
     return () => clearTimers();
-  }, [shot, schedule, clearTimers]);
+  }, [shot, schedule, clearTimers, enterShot2Cutins]);
 
-  // ==================== SHOT 2: 5 ANIME SLASH CUT-INS (2.4s EACH = 12.0s) ====================
+  // ==================== SHOT 2: 5 ZERO-FLICKER CUT-INS (2.5s EACH) ====================
   useEffect(() => {
-    if (shot !== 'shot2_cutins') return undefined;
+    if (shot !== 'shot2_cutins' || cutIdx < 0) return undefined;
     const cut = CUTINS[cutIdx];
     if (!cut) return undefined;
 
     setBoscoSlumped(false);
-    playChairLeave(cutIdx);
+    playCutinSlash(cutIdx);
 
     if (cut.slumps) {
       schedule(() => {
@@ -271,41 +366,54 @@ export default function IntroSequence({
       if (cutIdx + 1 < CUTINS.length) {
         setCutIdx((i) => i + 1);
       } else {
+        setCutIdx(CUTINS.length);
         setShot('shot3_silence');
       }
-    }, 2400);
+    }, 2500);
 
     return () => clearTimers();
   }, [shot, cutIdx, schedule, clearTimers]);
 
-  // ==================== SHOT 3: DEAD SILENCE BEAT (2.5s) ====================
+  // ==================== SHOT 3: EMPTY TABLE SILENCE (2.2s) ====================
   useEffect(() => {
     if (shot !== 'shot3_silence') return undefined;
     schedule(() => {
       setShot('shot4_pos_tap');
-    }, 2500);
+    }, 2200);
     return () => clearTimers();
   }, [shot, schedule, clearTimers]);
 
-  // ==================== SHOT 4: CROSS-FADE INTO WAITER POS ====================
+  // ==================== SHOT 4: RAISE HAND AFTER POS CROSS-FADE ====================
   useEffect(() => {
-    if (shot !== 'shot4_pos_tap') return undefined;
-    const t = setTimeout(() => setPosReady(true), 60);
+    if (shot !== 'shot4_pos_tap') {
+      setHandRaised(false);
+      return undefined;
+    }
+    const t = schedule(() => setHandRaised(true), 420);
     return () => clearTimeout(t);
-  }, [shot]);
+  }, [shot, schedule]);
 
-  // ==================== SHOT 5: ZOOM INTO TABLETOP PHONE -> LOCK SCREEN ====================
+  // ==================== SHOT 5: ZOOM INTO TABLETOP PHONE -> TIME BRIDGE ====================
   useEffect(() => {
     if (shot !== 'shot5_phone_zoom') return undefined;
     setPhoneBuzzing(true);
     playPhoneBuzz();
-    vibrate([70, 35, 90]);
+    vibrate([60, 30, 80]);
 
     schedule(() => {
       setPhoneBuzzing(false);
-      setShot('lockscreen');
-    }, 1150);
+      setShot('time_bridge');
+    }, 1050);
 
+    return () => clearTimers();
+  }, [shot, schedule, clearTimers]);
+
+  // ==================== TIME BRIDGE INTERTITLE (1.2s) -> LOCK SCREEN ====================
+  useEffect(() => {
+    if (shot !== 'time_bridge') return undefined;
+    schedule(() => {
+      setShot('lockscreen');
+    }, 1200);
     return () => clearTimers();
   }, [shot, schedule, clearTimers]);
 
@@ -316,15 +424,15 @@ export default function IntroSequence({
       setFaceUnlocked(true);
       playFaceIdUnlock();
       vibrate(25);
-    }, 650);
+    }, 620);
 
     schedule(() => {
       setLockSliding(true);
-    }, 1020);
+    }, 980);
 
     schedule(() => {
       setShot('first_message');
-    }, 1580);
+    }, 1500);
 
     return () => clearTimers();
   }, [shot, schedule, clearTimers]);
@@ -347,14 +455,22 @@ export default function IntroSequence({
   const handleAdvanceTap = () => {
     unlockAudio();
     if (shot === 'shot1_establish') {
-      clearTimers();
-      setCutIdx(0);
-      setShot('shot2_cutins');
-    } else if (shot === 'shot2_cutins') {
+      if (!billPivotShown) {
+        clearTimers();
+        setBillShown(true);
+        setBillPivotShown(true);
+        schedule(() => {
+          enterShot2Cutins();
+        }, 1500);
+      } else {
+        enterShot2Cutins();
+      }
+    } else if (shot === 'shot2_cutins' && cutIdx >= 0) {
       clearTimers();
       if (cutIdx + 1 < CUTINS.length) {
         setCutIdx((i) => i + 1);
       } else {
+        setCutIdx(CUTINS.length);
         setShot('shot3_silence');
       }
     } else if (shot === 'shot3_silence') {
@@ -363,7 +479,7 @@ export default function IntroSequence({
     }
   };
 
-  // Shot 4: Trigger card tap onto POS terminal
+  // Shot 4: Trigger card tap onto POS terminal (hold >= 2.0s after SMS before phone zoom)
   const triggerCardTap = useCallback(() => {
     if (shot !== 'shot4_pos_tap' || approved) return;
     unlockAudio();
@@ -372,21 +488,20 @@ export default function IntroSequence({
     setDragY(-148);
     setNfcRipple(true);
     playPosBeep();
-    vibrate([45, 25, 70]);
 
     schedule(() => {
       setBankSmsVisible(true);
       playHeartacheThud();
       vibrate(110);
-    }, 320);
+    }, 300);
 
     schedule(() => {
       setShot('shot5_phone_zoom');
-    }, 1820);
+    }, 2450);
   }, [shot, approved, schedule]);
 
   const handlePointerDown = (e) => {
-    if (shot !== 'shot4_pos_tap' || approved) return;
+    if (shot !== 'shot4_pos_tap' || !handRaised || approved) return;
     dragStartYRef.current = e.clientY;
     draggedEnoughRef.current = false;
     setIsDragging(true);
@@ -415,7 +530,7 @@ export default function IntroSequence({
   };
 
   const handleCardClick = () => {
-    if (draggedEnoughRef.current) return;
+    if (!handRaised || draggedEnoughRef.current) return;
     triggerCardTap();
   };
 
@@ -440,11 +555,16 @@ export default function IntroSequence({
         openingChoice: selectedChoice,
         preMessages: [...PRE_CHAT_HISTORY, buildSentIntroMsg(selectedChoice, 'blue')],
       });
-    }, 1450);
+    }, 1350);
   };
 
-  const showLetterbox = shot !== 'first_message' && !lockSliding;
-  const activeCut = shot === 'shot2_cutins' ? CUTINS[cutIdx] : null;
+  const showLetterbox =
+    shot !== 'cover' && shot !== 'time_bridge' && shot !== 'first_message' && !lockSliding;
+  const activeCut = shot === 'shot2_cutins' && cutIdx >= 0 ? CUTINS[cutIdx] : null;
+  const bgBlurred = shot === 'cover' || shot === 'shot2_cutins';
+  const bgDimSilence = shot === 'shot3_silence';
+  const isPosShot = shot === 'shot4_pos_tap';
+  const isPhoneZoom = shot === 'shot5_phone_zoom';
 
   const topControls = (
     <div className="safe-pt absolute top-2 right-3 z-[98] flex items-center gap-1.5">
@@ -458,7 +578,11 @@ export default function IntroSequence({
         className="w-7 h-7 rounded-full bg-black/55 backdrop-blur-md border border-white/20 flex items-center justify-center text-slate-200 active:scale-95 transition cursor-pointer"
         aria-label={muted ? '開啟音效' : '靜音'}
       >
-        {muted ? <VolumeX className="w-3.5 h-3.5 text-rose-300" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-300" />}
+        {muted ? (
+          <VolumeX className="w-3.5 h-3.5 text-rose-300" />
+        ) : (
+          <Volume2 className="w-3.5 h-3.5 text-emerald-300" />
+        )}
       </button>
       <button
         id="btn-intro-skip"
@@ -567,9 +691,13 @@ export default function IntroSequence({
         </div>
 
         {/* Pre-loaded Composer */}
-        <div className="safe-pb shrink-0 bg-[#111b21] border-t border-white/10 px-2.5 pt-2.5 pb-2 space-y-2">
+        <div className="safe-pb shrink-0 bg-[#111b21] border-t border-white/10 px-2.5 pt-2 pb-2 space-y-2">
           {sentStage === 'idle' ? (
             <>
+              <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/12 border border-amber-400/35 text-[11px] font-bold text-amber-200 text-center leading-snug">
+                🎯 目標：發單追返 $8,000 卡數，切忌收錢前激走人走數！
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
                 {OPENING_CHOICES.map((ch) => {
                   const active = selectedChoice.id === ch.id;
@@ -660,12 +788,7 @@ export default function IntroSequence({
     );
   }
 
-  // ==================== CINEMA 5-SHOT INTRO WITH 2.35:1 LETTERBOX ====================
-  const bgBlurred = shot === 'shot2_cutins';
-  const bgDimSilence = shot === 'shot3_silence';
-  const isPosShot = shot === 'shot4_pos_tap';
-  const isPhoneZoom = shot === 'shot5_phone_zoom';
-
+  // ==================== COVER + CINEMA 5-SHOT INTRO WITH PRE-MOUNTED ZERO-FLICKER LAYERS ====================
   return (
     <div
       onClick={
@@ -687,7 +810,8 @@ export default function IntroSequence({
       >
         <div className="safe-pt px-3.5 h-full flex items-center text-[10.5px] font-bold tracking-wider text-amber-200/90 pr-28 truncate">
           {shot === 'shot1_establish' && '23:15 • 銅鑼灣「滾得奢」VIP 房'}
-          {shot === 'shot2_cutins' && `23:16 • 全員散水 (${cutIdx + 1}/${CUTINS.length})`}
+          {shot === 'shot2_cutins' &&
+            `23:16 • 全員散水 (${Math.max(1, Math.min(CUTINS.length, cutIdx + 1))}/${CUTINS.length})`}
           {shot === 'shot3_silence' && '23:17 • 銅鑼灣「滾得奢」VIP 房'}
           {shot === 'shot4_pos_tap' && '23:18 • 侍應遞過 POS 終端機'}
           {shot === 'shot5_phone_zoom' && '23:30 • 銀行 SMS 震動'}
@@ -720,18 +844,20 @@ export default function IntroSequence({
           alt="滾得奢 VIP 火鍋房"
           draggable={false}
           className={`w-full h-full object-cover transition-all duration-700 ${
-            !isPhoneZoom && !isPosShot ? 'anim-ken-burns' : ''
+            !isPhoneZoom && !isPosShot && shot !== 'cover' ? 'anim-ken-burns' : ''
           } ${
-            bgBlurred
-              ? 'blur-[2.5px] brightness-[0.68]'
-              : bgDimSilence
-                ? 'brightness-[0.76] saturate-[0.72]'
-                : 'brightness-[0.98]'
+            shot === 'cover'
+              ? 'blur-[4px] brightness-[0.42] scale-105'
+              : bgBlurred
+                ? 'blur-[2.5px] brightness-[0.68]'
+                : bgDimSilence
+                  ? 'brightness-[0.78] saturate-[0.76]'
+                  : 'brightness-[0.98]'
           }`}
         />
 
         {/* Rising translucent CSS hotpot steam over the real pot */}
-        {!isPosShot && (
+        {!isPosShot && shot !== 'cover' && (
           <div className="pointer-events-none absolute left-[30%] top-[43%] w-[40%] h-[18%] overflow-visible">
             <div className="steam-1 absolute left-[18%] bottom-0 w-10 h-20 rounded-full bg-white/25 blur-md" />
             <div className="steam-2 absolute left-[46%] bottom-1 w-12 h-24 rounded-full bg-white/22 blur-lg" />
@@ -749,109 +875,239 @@ export default function IntroSequence({
         )}
       </div>
 
-      {/* LAYER 2: Shot 4 Cross-fade into Real Waiter Holding POS (pov_waiter_pos.jpg) */}
-      {isPosShot && (
+      {/* LAYER 2: Permanently Mounted Waiter POS Cross-Fade (0.6s buttery transition, zero flash) */}
+      <div
+        className={`absolute inset-0 z-10 transition-opacity duration-[600ms] ease-out ${
+          isPosShot ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <img
+          src="/assets/intro/pov_waiter_pos.jpg"
+          alt="侍應遞上 HKD 8,000.00 POS 機"
+          draggable={false}
+          className="w-full h-full object-cover"
+        />
+
+        {/* Guide caption under top letterbox before card tap */}
+        {isPosShot && !approved && (
+          <div className="pointer-events-none absolute top-14 left-4 right-4 z-30 flex justify-center">
+            <div className="px-3.5 py-2 rounded-2xl bg-black/72 backdrop-blur-md border border-amber-300/35 text-[12px] font-bold text-amber-100 text-center shadow-xl">
+              侍應微笑望住你，部卡機已經遞到埋嚟……
+            </div>
+          </div>
+        )}
+
+        {/* Pulsing NFC target ring directly over the POS green screen */}
+        <button
+          id="btn-pos-ring"
+          type="button"
+          disabled={!isPosShot || approved}
+          onClick={triggerCardTap}
+          className="absolute left-1/2 top-[60%] -translate-x-1/2 -translate-y-1/2 w-[144px] h-[76px] rounded-2xl flex items-center justify-center cursor-pointer bg-transparent border-0 z-20"
+          aria-label="向上推／點擊拍卡 $8,000"
+        >
+          {!approved ? (
+            <>
+              <span className="anim-pos-nfc-pulse absolute inset-0 rounded-2xl border-2 border-emerald-300 bg-emerald-400/15" />
+              <span className="px-2.5 py-1 rounded-full bg-black/80 border border-emerald-300/75 text-[10.5px] font-black text-emerald-200 whitespace-nowrap shadow-lg">
+                向上推／點擊拍卡 $8,000
+              </span>
+            </>
+          ) : (
+            <>
+              {nfcRipple && (
+                <>
+                  <span className="anim-nfc-ripple absolute w-24 h-24 rounded-full border-4 border-emerald-300" />
+                  <span
+                    className="anim-nfc-ripple absolute w-16 h-16 rounded-full border-4 border-white"
+                    style={{ animationDelay: '0.12s' }}
+                  />
+                </>
+              )}
+              <div className="anim-msg-pop px-3.5 py-1.5 rounded-xl bg-emerald-600/95 border-2 border-emerald-100 shadow-[0_0_26px_rgba(16,185,129,0.95)] flex items-center gap-1.5 text-white font-black text-[13.5px] -rotate-6">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>APPROVED</span>
+              </div>
+            </>
+          )}
+        </button>
+
+        {/* First-Person Right Hand holding real HUMAN ATM 8821 black card */}
+        <div className="absolute inset-x-0 bottom-[18px] z-30 flex flex-col items-center pointer-events-none">
+          <button
+            id="btn-pov-card"
+            type="button"
+            disabled={!isPosShot || !handRaised || approved}
+            onClick={handleCardClick}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            style={{
+              touchAction: 'none',
+              transform: !handRaised
+                ? 'translate3d(0, 115%, 0) scale(0.95)'
+                : `translate3d(0, ${dragY}px, 0) scale(${approved ? 0.86 : 1})`,
+              transition: isDragging ? 'none' : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className={`relative w-[258px] max-w-[74vw] aspect-square cursor-grab active:cursor-grabbing bg-transparent border-0 p-0 focus:outline-none drop-shadow-[0_22px_36px_rgba(0,0,0,0.85)] ${
+              isPosShot && handRaised ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
+            aria-label="向上推或點擊右手拍卡 $8,000"
+          >
+            <img
+              src="/assets/intro/pov_hand_card.png"
+              alt="右手持黑卡 HUMAN ATM 8821"
+              draggable={false}
+              className="w-full h-full object-contain pointer-events-none select-none"
+            />
+          </button>
+        </div>
+
+        {/* Bank SMS Notification sliding down from under letterbox bar */}
+        {isPosShot && bankSmsVisible && (
+          <div
+            id="intro-bank-sms"
+            className="anim-toast-drop absolute top-14 left-3 right-3 z-[85] flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#111827]/95 backdrop-blur-xl border border-red-400/65 shadow-2xl"
+          >
+            <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center shrink-0">
+              <CreditCard className="w-5 h-5 text-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between text-[10.5px]">
+                <span className="font-black text-red-300">銀行通知 · SMS</span>
+                <span className="text-slate-400">而家</span>
+              </div>
+              <p className="text-[11.5px] font-bold text-white leading-snug mt-0.5">
+                【銀行通知】尾數 8821 已簽賬 HKD 8,000.00
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* LAYER 3: Pre-mounted Zero-Flicker Cut-in Stage (all 5 PNGs stay in DOM/GPU memory) */}
+      <div
+        className={`pointer-events-none absolute inset-0 z-30 flex flex-col justify-center transition-opacity duration-300 ${
+          shot === 'shot2_cutins' ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {/* High-contrast top status badge */}
+        {activeCut && (
+          <div className="absolute top-[60px] left-4 right-4 z-40 flex justify-center">
+            <div
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0a0c12]/90 backdrop-blur-md border text-[11.5px] font-black text-white shadow-[0_8px_24px_rgba(0,0,0,0.75)] max-w-full"
+              style={{ borderColor: activeCut.border }}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: activeCut.border }}
+              />
+              <span className="truncate">{activeCut.badge}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Overlapping diagonal slash panels — never unmount images */}
+        <div className="relative w-full h-[296px] sm:h-[316px]">
+          {CUTINS.map((cut, idx) => {
+            const isActive = shot === 'shot2_cutins' && idx === cutIdx;
+            const isPast = cutIdx > idx;
+            const skew = cut.side === 'right' ? '-8deg' : '8deg';
+            const unSkew = cut.side === 'right' ? '8deg' : '-8deg';
+            let tx = cut.side === 'right' ? '118%' : '-118%';
+            if (isActive) {
+              tx = '0%';
+            } else if (isPast) {
+              tx = cut.side === 'right' ? '-118%' : '118%';
+            }
+
+            return (
+              <div
+                key={cut.id}
+                className="absolute top-0 left-[-6%] w-[112%] h-full overflow-hidden border-y-[4px] shadow-[0_24px_70px_rgba(0,0,0,0.9)]"
+                style={{
+                  background: cut.bgGrad,
+                  borderColor: cut.border,
+                  transform: `translate3d(${tx}, 0, 0) skewX(${skew})`,
+                  opacity: isActive ? 1 : 0,
+                  zIndex: isActive ? 30 : isPast ? 20 : 10,
+                  transition:
+                    'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease',
+                  willChange: 'transform, opacity',
+                }}
+              >
+                <div className="absolute inset-0 speed-lines-bg opacity-65" />
+
+                <div
+                  className="absolute inset-0"
+                  style={{ transform: `skewX(${unSkew})` }}
+                >
+                  <div
+                    className={`absolute inset-0 flex items-end justify-center ${
+                      cut.slumps && isActive && boscoSlumped
+                        ? 'anim-bosco-slump'
+                        : isActive
+                          ? 'anim-cutin-push'
+                          : ''
+                    }`}
+                  >
+                    <img
+                      src={cut.img}
+                      alt={cut.speaker}
+                      draggable={false}
+                      decoding="sync"
+                      className={`absolute select-none pointer-events-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] ${cut.imgClass}`}
+                    />
+
+                    {/* Hayden 4-point white star glint flashing across glasses lens */}
+                    {cut.lensGlint && isActive && (
+                      <svg
+                        viewBox="0 0 60 60"
+                        className="anim-lens-glint absolute left-[45%] top-[28%] w-12 h-12 pointer-events-none"
+                      >
+                        <path
+                          d="M30 0 L34 26 L60 30 L34 34 L30 60 L26 34 L0 30 L26 26 Z"
+                          fill="#ffffff"
+                          filter="drop-shadow(0 0 8px rgba(255,255,255,0.95))"
+                        />
+                      </svg>
+                    )}
+                  </div>
+
+                  {/* Bosco floating Zzz when he slumps at 1.4s */}
+                  {cut.slumps && isActive && boscoSlumped && (
+                    <div className="anim-msg-pop absolute right-14 top-10 px-3 py-1 rounded-full bg-sky-950/90 border border-sky-300 text-sky-200 font-black text-[15px] shadow-xl">
+                      Zzz... 🍺
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom translucent cinema typewriter dialogue bar */}
+        {activeCut && (
+          <div className="absolute bottom-[58px] left-4 right-4 z-40 rounded-2xl bg-black/82 backdrop-blur-md border border-white/15 px-4 py-3 shadow-2xl">
+            <div className="text-[11px] font-black mb-0.5" style={{ color: activeCut.border }}>
+              {activeCut.speaker}
+            </div>
+            <p className="text-[15px] font-extrabold text-white leading-snug min-h-[22px]">
+              {typedText}
+              <span className="inline-block w-1.5 h-4 bg-amber-300 ml-0.5 align-middle animate-pulse" />
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Shot 1: Crimson leather bill folder close-up + causal pivot subtitle */}
+      {shot === 'shot1_establish' && billShown && (
         <div
-          className={`absolute inset-0 z-10 transition-opacity duration-[600ms] ease-out ${
-            posReady ? 'opacity-100' : 'opacity-0'
+          className={`absolute inset-x-5 bottom-16 z-30 flex justify-center pointer-events-none transition-all duration-500 ease-out ${
+            billPivotShown ? '-translate-y-12 scale-[0.9] opacity-85' : 'translate-y-0 scale-100 opacity-100'
           }`}
         >
-          <img
-            src="/assets/intro/pov_waiter_pos.jpg"
-            alt="侍應遞上 HKD 8,000.00 POS 機"
-            draggable={false}
-            className="w-full h-full object-cover"
-          />
-
-          {/* Pulsing NFC target ring directly over the POS green screen */}
-          <button
-            id="btn-pos-ring"
-            type="button"
-            disabled={approved}
-            onClick={triggerCardTap}
-            className="absolute left-1/2 top-[60%] -translate-x-1/2 -translate-y-1/2 w-[112px] h-[72px] rounded-2xl flex items-center justify-center cursor-pointer bg-transparent border-0 z-20"
-            aria-label="輕觸拍卡 $8,000"
-          >
-            {!approved ? (
-              <>
-                <span className="anim-pos-nfc-pulse absolute inset-0 rounded-2xl border-2 border-emerald-300 bg-emerald-400/15" />
-                <span className="px-2 py-0.5 rounded-full bg-black/75 border border-emerald-300/70 text-[10px] font-black text-emerald-200 whitespace-nowrap shadow-lg">
-                  輕觸／上推拍卡
-                </span>
-              </>
-            ) : (
-              <>
-                {nfcRipple && (
-                  <>
-                    <span className="anim-nfc-ripple absolute w-24 h-24 rounded-full border-4 border-emerald-300" />
-                    <span
-                      className="anim-nfc-ripple absolute w-16 h-16 rounded-full border-4 border-white"
-                      style={{ animationDelay: '0.12s' }}
-                    />
-                  </>
-                )}
-                <div className="anim-msg-pop px-3 py-1 rounded-xl bg-emerald-600/95 border-2 border-emerald-100 shadow-[0_0_26px_rgba(16,185,129,0.95)] flex items-center gap-1 text-white font-black text-[13px] -rotate-6">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>APPROVED</span>
-                </div>
-              </>
-            )}
-          </button>
-
-          {/* First-Person Right Hand holding real HUMAN ATM 8821 black card (pov_hand_card.png) */}
-          <div className="absolute inset-x-0 bottom-[18px] z-30 flex flex-col items-center pointer-events-none">
-            <button
-              id="btn-pov-card"
-              type="button"
-              disabled={approved}
-              onClick={handleCardClick}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              style={{
-                touchAction: 'none',
-                transform: `translate3d(0, ${dragY}px, 0) scale(${approved ? 0.86 : 1})`,
-                transition: isDragging ? 'none' : 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-              className="pointer-events-auto relative w-[258px] max-w-[74vw] aspect-square cursor-grab active:cursor-grabbing bg-transparent border-0 p-0 focus:outline-none drop-shadow-[0_22px_36px_rgba(0,0,0,0.85)]"
-              aria-label="向上拖或點擊右手拍卡"
-            >
-              <img
-                src="/assets/intro/pov_hand_card.png"
-                alt="右手持黑卡 HUMAN ATM 8821"
-                draggable={false}
-                className="w-full h-full object-contain pointer-events-none select-none"
-              />
-            </button>
-          </div>
-
-          {/* Bank SMS Notification sliding down from under letterbox bar */}
-          {bankSmsVisible && (
-            <div
-              id="intro-bank-sms"
-              className="anim-toast-drop absolute top-14 left-3 right-3 z-[85] flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#111827]/95 backdrop-blur-xl border border-red-400/60 shadow-2xl"
-            >
-              <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5 text-white" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between text-[10.5px]">
-                  <span className="font-black text-red-300">銀行通知 · SMS</span>
-                  <span className="text-slate-400">而家</span>
-                </div>
-                <p className="text-[11.5px] font-bold text-white leading-snug mt-0.5">
-                  【銀行通知】閣下尾數 8821 信用卡已簽賬 HKD 8,000.00
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Shot 1: Crimson leather bill folder close-up card rising at 1.0s */}
-      {shot === 'shot1_establish' && billShown && (
-        <div className="absolute inset-x-5 bottom-16 z-30 flex justify-center pointer-events-none">
           <div className="anim-bill-folder-rise w-full max-w-[300px] rounded-2xl bg-gradient-to-br from-[#6f121e] via-[#450a12] to-[#230509] border-2 border-amber-400/70 p-2.5 shadow-[0_24px_55px_rgba(0,0,0,0.88)]">
             <div className="rounded-xl thermal-paper px-4 py-3 text-center border border-stone-300">
               <div className="text-[10px] font-black tracking-[0.18em] text-stone-500">
@@ -869,68 +1125,10 @@ export default function IntroSequence({
         </div>
       )}
 
-      {/* Shot 2: Persona-5 Style Diagonal Cut-in Slash Panels (5 Cuts × 2.4s) */}
-      {activeCut && (
-        <div key={activeCut.id} className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-center">
-          {/* Diagonal slash frame */}
-          <div
-            className={`relative w-[112%] -ml-[6%] h-[335px] overflow-hidden border-y-[4px] border-amber-300 shadow-[0_24px_70px_rgba(0,0,0,0.9)] ${
-              activeCut.side === 'right' ? 'anim-cutin-right' : 'anim-cutin-left'
-            }`}
-            style={{ background: activeCut.bgGrad, borderColor: activeCut.border }}
-          >
-            {/* Animated diagonal speed lines */}
-            <div className="absolute inset-0 speed-lines-bg opacity-65" />
-
-            {/* Un-skew container for crisp upright anime portrait */}
-            <div
-              className="absolute inset-0"
-              style={{
-                transform: activeCut.side === 'right' ? 'skewX(8deg)' : 'skewX(-8deg)',
-              }}
-            >
-              <div
-                className={`absolute inset-0 flex items-end justify-center ${
-                  activeCut.slumps && boscoSlumped ? 'anim-bosco-slump' : 'anim-cutin-push'
-                }`}
-              >
-                <img
-                  src={activeCut.img}
-                  alt={activeCut.speaker}
-                  draggable={false}
-                  className={`absolute select-none pointer-events-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] ${activeCut.imgClass}`}
-                />
-
-                {/* Hayden 4-point white star glint flashing across his glasses lens */}
-                {activeCut.lensGlint && (
-                  <svg
-                    viewBox="0 0 60 60"
-                    className="anim-lens-glint absolute left-[45%] top-[28%] w-12 h-12 pointer-events-none"
-                  >
-                    <path
-                      d="M30 0 L34 26 L60 30 L34 34 L30 60 L26 34 L0 30 L26 26 Z"
-                      fill="#ffffff"
-                      filter="drop-shadow(0 0 8px rgba(255,255,255,0.95))"
-                    />
-                  </svg>
-                )}
-              </div>
-
-              {/* Bosco floating Zzz when he slumps at 1.4s */}
-              {activeCut.slumps && boscoSlumped && (
-                <div className="anim-msg-pop absolute right-14 top-10 px-3 py-1 rounded-full bg-sky-950/90 border border-sky-300 text-sky-200 font-black text-[15px] shadow-xl">
-                  Zzz... 🍺
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Bottom translucent cinema typewriter dialogue bar */}
-          <div className="absolute bottom-14 left-4 right-4 z-40 rounded-2xl bg-black/78 backdrop-blur-md border border-white/15 px-4 py-3 shadow-2xl">
-            <div className="text-[11px] font-black mb-0.5" style={{ color: activeCut.border }}>
-              {activeCut.speaker}
-            </div>
-            <p className="text-[15px] font-extrabold text-white leading-snug min-h-[22px]">
+      {shot === 'shot1_establish' && billPivotShown && (
+        <div className="anim-msg-pop absolute inset-x-4 bottom-16 z-40 flex justify-center pointer-events-none">
+          <div className="rounded-2xl bg-black/82 backdrop-blur-md border border-amber-300/35 px-4 py-3 text-center shadow-2xl w-full max-w-[360px]">
+            <p className="text-[14.5px] font-extrabold text-amber-100 leading-relaxed min-h-[24px]">
               {typedText}
               <span className="inline-block w-1.5 h-4 bg-amber-300 ml-0.5 align-middle animate-pulse" />
             </p>
@@ -941,26 +1139,88 @@ export default function IntroSequence({
       {/* Shot 3: Desolate Silence Subtitle */}
       {shot === 'shot3_silence' && (
         <div className="absolute inset-x-4 bottom-16 z-30 flex flex-col items-center gap-2.5">
-          <div className="rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 px-4 py-3 text-center shadow-2xl w-full max-w-[360px]">
+          <div className="rounded-2xl bg-black/80 backdrop-blur-md border border-white/15 px-4 py-3 text-center shadow-2xl w-full max-w-[360px]">
             <p className="text-[14.5px] font-bold text-slate-100 leading-relaxed min-h-[24px]">
               {typedText}
               <span className="inline-block w-1.5 h-4 bg-white/80 ml-0.5 align-middle animate-pulse" />
             </p>
           </div>
+        </div>
+      )}
+
+      {/* STAGE 0: PROLOGUE COVER SCREEN (warm dark cinema vignette + audio unlock button) */}
+      {shot === 'cover' && (
+        <div
+          className={`absolute inset-0 z-[90] flex flex-col justify-between px-5 pt-14 pb-8 transition-opacity duration-300 ${
+            coverExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+          style={{
+            background:
+              'radial-gradient(circle at 50% 34%, rgba(120, 53, 15, 0.24) 0%, rgba(10, 7, 6, 0.72) 56%, rgba(4, 3, 5, 0.94) 100%)',
+          }}
+        >
+          {/* Top-left unlocked endings gallery button */}
           {unlockedCount > 0 && (
-            <button
-              id="btn-open-gallery"
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenGallery();
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 border border-white/20 text-[10.5px] font-semibold text-amber-200 cursor-pointer active:scale-95"
-            >
-              <Trophy className="w-3 h-3 text-amber-400" />
-              <span>已收集結局：{unlockedCount} / 6</span>
-            </button>
+            <div className="safe-pt absolute top-2 left-3 z-[98]">
+              <button
+                id="btn-open-gallery"
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenGallery();
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-300/35 text-[10.5px] font-bold text-amber-200 cursor-pointer active:scale-95 transition"
+              >
+                <Trophy className="w-3 h-3 text-amber-400" />
+                <span>已收集結局：{unlockedCount} / 6</span>
+              </button>
+            </div>
           )}
+
+          {/* Center Cinema Title & 3-line Premise */}
+          <div className="my-auto flex flex-col items-center text-center anim-cover-fade-in">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-300/40 text-[10.5px] font-bold tracking-[0.14em] text-amber-200 mb-4">
+              <span>銅鑼灣高空 VIP 房 • 真人真事改編</span>
+            </div>
+
+            <h1 className="text-[31px] sm:text-[34px] font-black tracking-tight text-white leading-tight drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)]">
+              《$8,000 地獄 AA 制》
+            </h1>
+            <p className="text-[14px] font-bold tracking-[0.24em] text-amber-300 mt-1.5 mb-6 drop-shadow">
+              人緣王拆數修羅場
+            </p>
+
+            <div className="w-full max-w-[356px] rounded-2xl bg-black/58 backdrop-blur-md border border-amber-200/20 px-4 py-4 space-y-2 text-[13px] text-slate-100 leading-[1.65] shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
+              <p>今晚幫 Bianca 慶祝升職，8 個「Besties」訂咗銅鑼灣高空 VIP 房打邊爐。</p>
+              <p className="text-amber-200/95 font-semibold">和牛、象拔蚌、十四代樣樣叫齊……</p>
+              <p>食到 23:15，侍應微笑拎住張單行入嚟。</p>
+            </div>
+          </div>
+
+          {/* Bottom 3D Pressable CTA (Unlocks iOS/Chrome Web Audio API immediately on tap) */}
+          <div className="flex flex-col items-center gap-2.5 safe-pb">
+            <button
+              id="btn-cover-start"
+              type="button"
+              onClick={handleStartFromCover}
+              className="w-full max-w-[340px] py-3.5 px-5 rounded-2xl bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 border border-amber-200/75 text-[#1f1002] text-[16px] font-black tracking-wide shadow-[0_6px_0_#92400e,0_16px_38px_rgba(245,158,11,0.35)] active:translate-y-[4px] active:shadow-[0_2px_0_#92400e] transition cursor-pointer"
+            >
+              🍲 入席睇單（開啟音效）
+            </button>
+            <div className="text-[11px] font-semibold text-slate-300/80 tracking-wide">
+              🔊 全程純合成音效・零人聲
+              {!assetsReady && <span className="ml-2 text-amber-200/75">・預載插畫中…</span>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Time & Location Bridge Intertitle (1.2s black screen before 23:30 Lock Screen) */}
+      {shot === 'time_bridge' && (
+        <div className="absolute inset-0 z-[87] bg-black flex items-center justify-center px-6">
+          <p className="anim-intertitle text-center text-[15.5px] font-bold tracking-wide text-slate-100 leading-relaxed max-w-[320px]">
+            {TIME_BRIDGE_LINE}
+          </p>
         </div>
       )}
 
