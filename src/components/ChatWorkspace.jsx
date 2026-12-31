@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Send, ArrowRight, CheckCheck, Beer } from 'lucide-react';
 import { CHAT_ROOMS, ALL_OTHER_IDS, getDisplayChar } from '../data/characters';
 import { CharacterAvatar, EvidencePhoto } from './CharacterAvatar';
-import { playSnapCharge, vibrate } from '../utils/audio';
+import { playSnapCharge, playUiTap, vibrate } from '../utils/audio';
 
 const HOLD_DURATION_MS = 1500;
 
@@ -154,7 +154,10 @@ export default function ChatWorkspace({
               key={chatId}
               id={`chat-tab-${chatId}`}
               type="button"
-              onClick={() => onSelectChat(chatId)}
+              onClick={() => {
+                playUiTap();
+                onSelectChat(chatId);
+              }}
               className={`shrink-0 relative flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-bold border transition active:scale-95 cursor-pointer ${
                 isActive
                   ? 'bg-[#00a884] text-[#041410] border-emerald-300/60 shadow-sm'
@@ -347,7 +350,10 @@ export default function ChatWorkspace({
                     key={ch.id}
                     id={`choice-${ch.id}`}
                     type="button"
-                    onClick={() => setSelectedChoice(ch)}
+                    onClick={() => {
+                      playUiTap();
+                      setSelectedChoice(ch);
+                    }}
                     className={`shrink-0 px-3 py-1.5 rounded-full text-[12px] font-bold border transition active:scale-95 cursor-pointer ${
                       isSel
                         ? 'bg-emerald-500 text-[#031c15] border-emerald-200 shadow-sm'

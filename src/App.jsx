@@ -429,6 +429,7 @@ export default function App() {
       bumpChill(openingChoice.chillDelta);
     }
 
+    phaseRef.current = 'playing';
     setPhase('playing');
     setTypingInfo({ chatId: 'main', charId: 'bianca' });
 

@@ -409,32 +409,162 @@ export function playBillSlam() {
   playNoiseBurst(0.07, { freq: 2800, q: 0.8, gain: 0.16, type: 'highpass', delay: 0.01 });
 }
 
-// Crisp Ace Attorney-style character typewriter blips
-const CHAR_PITCH_MAP = {
-  bianca: { min: 790, max: 870, type: 'triangle', gain: 0.24, duration: 0.052 },
-  yoyo: { min: 860, max: 940, type: 'triangle', gain: 0.24, duration: 0.05 },
-  ceci: { min: 680, max: 750, type: 'triangle', gain: 0.24, duration: 0.052, glintFreq: 1380 },
-  queena: { min: 620, max: 680, type: 'triangle', gain: 0.23, duration: 0.052 },
-  jayden: { min: 420, max: 470, type: 'triangle', gain: 0.25, duration: 0.052 },
-  hayden: { min: 255, max: 295, type: 'triangle', gain: 0.27, duration: 0.054, harmonicFreq: 530, harmonicGain: 0.09 },
-  bosco: { min: 185, max: 220, type: 'triangle', gain: 0.28, duration: 0.056, harmonicFreq: 390, harmonicGain: 0.1 },
-  narrator: { min: 510, max: 550, type: 'sine', gain: 0.18, duration: 0.042 },
+// Expressive 2-oscillator + BiquadFilterNode vowel-formant voice engine (語氣 tune)
+const CHAR_VOICE_MAP = {
+  bianca: {
+    baseStart: 610, baseMid: 760, baseEnd: 680,
+    wave: 'sawtooth', harmonicMult: 2, harmonicGain: 0.25,
+    filterType: 'bandpass', formant: 1550, q: 2.2,
+    duration: 0.068, gain: 0.34, bend: 1.07,
+  },
+  yoyo: {
+    baseStart: 690, baseMid: 790, baseEnd: 830,
+    wave: 'triangle', harmonicMult: 2, harmonicGain: 0.28,
+    filterType: 'bandpass', formant: 1750, q: 2.0,
+    duration: 0.064, gain: 0.32, bend: 1.09,
+  },
+  ceci: {
+    baseStart: 540, baseMid: 650, baseEnd: 680,
+    wave: 'sawtooth', harmonicMult: 1.5, harmonicGain: 0.24,
+    filterType: 'bandpass', formant: 1680, q: 2.6,
+    duration: 0.06, gain: 0.32, bend: 1.04,
+  },
+  queena: {
+    baseStart: 490, baseMid: 560, baseEnd: 590,
+    wave: 'sawtooth', harmonicMult: 2, harmonicGain: 0.22,
+    filterType: 'bandpass', formant: 1420, q: 2.1,
+    duration: 0.066, gain: 0.32, bend: 1.03,
+  },
+  jayden: {
+    baseStart: 340, baseMid: 395, baseEnd: 435,
+    wave: 'sawtooth', harmonicMult: 2, harmonicGain: 0.26,
+    filterType: 'bandpass', formant: 1120, q: 1.9,
+    duration: 0.058, gain: 0.34, bend: 1.08,
+  },
+  hayden: {
+    baseStart: 220, baseMid: 252, baseEnd: 265,
+    wave: 'sawtooth', harmonicMult: 2, harmonicGain: 0.34,
+    filterType: 'bandpass', formant: 860, q: 1.7,
+    duration: 0.06, gain: 0.38, bend: 0.96,
+  },
+  bosco: {
+    baseStart: 205, baseMid: 185, baseEnd: 158,
+    wave: 'sawtooth', harmonicMult: 1.5, harmonicGain: 0.28,
+    filterType: 'lowpass', formant: 720, q: 1.6,
+    duration: 0.092, gain: 0.4, bend: 0.72, drunk: true,
+  },
+  narrator: {
+    baseStart: 395, baseMid: 430, baseEnd: 445,
+    wave: 'triangle', harmonicMult: 1.5, harmonicGain: 0.2,
+    filterType: 'bandpass', formant: 1080, q: 1.6,
+    duration: 0.056, gain: 0.26, bend: 0.99,
+  },
 };
 
-export function playCharTypingTick(charId = 'narrator') {
-  const cfg = CHAR_PITCH_MAP[charId] || CHAR_PITCH_MAP.narrator;
-  const freq = cfg.min + Math.random() * (cfg.max - cfg.min);
-  playTone(freq, cfg.duration, { type: cfg.type, gain: cfg.gain, attack: 0.004 });
-  if (cfg.glintFreq) {
-    playTone(cfg.glintFreq + Math.random() * 60, 0.035, { type: 'sine', gain: 0.06, attack: 0.003 });
+export function playCharTypingTick(charId = 'narrator', charIndex = 0, totalChars = 1, fullText = '') {
+  const cfg = CHAR_VOICE_MAP[charId] || CHAR_VOICE_MAP.narrator;
+  const safeTotal = Math.max(1, totalChars - 1);
+  const progress = Math.max(0, Math.min(1, charIndex / safeTotal));
+
+  // Smooth 3-point intonation contour (start -> mid -> end)
+  let baseFreq =
+    progress < 0.5
+      ? cfg.baseStart + (cfg.baseMid - cfg.baseStart) * (progress * 2)
+      : cfg.baseMid + (cfg.baseEnd - cfg.baseMid) * ((progress - 0.5) * 2);
+
+  // Subtle melodic cadence + human micro-variation
+  if (charId === 'bianca') {
+    baseFreq *= 1 + Math.sin(charIndex * 1.15) * 0.075;
+  } else if (charId === 'ceci') {
+    baseFreq *= charIndex % 2 === 0 ? 0.96 : 1.07;
+  } else if (charId === 'jayden') {
+    baseFreq *= 1 + progress * 0.08 + Math.sin(charIndex * 1.9) * 0.03;
+  } else if (charId === 'bosco') {
+    baseFreq *= 1 - progress * 0.14;
+  } else {
+    baseFreq *= 1 + Math.sin(charIndex * 0.9) * 0.035;
   }
-  if (cfg.harmonicFreq) {
-    playTone(cfg.harmonicFreq + Math.random() * 25, 0.042, {
-      type: 'sine',
-      gain: cfg.harmonicGain,
-      attack: 0.004,
-    });
+
+  // Punctuation tone inflection
+  const text = String(fullText || '');
+  const trimmed = text.trim();
+  const isQuestion = /[？?]$/.test(trimmed);
+  const isExclaim = /[！!]$/.test(trimmed) || trimmed.includes('！');
+  const hasWave = trimmed.includes('～');
+  const hasEllipsis = trimmed.includes('…');
+
+  let gainScale = 1;
+  let durScale = 1;
+  let bend = cfg.bend;
+
+  if (isQuestion && charIndex >= totalChars - 3) {
+    baseFreq *= 1.16;
+    bend *= 1.12;
   }
+  if (isExclaim) {
+    baseFreq *= 1.12;
+    gainScale *= 1.12;
+  }
+  if (hasWave) {
+    baseFreq *= 1 + Math.sin(progress * Math.PI * 3) * 0.09;
+    durScale *= 1.08;
+  }
+  if (hasEllipsis && progress > 0.45) {
+    baseFreq *= 0.9;
+    gainScale *= 0.86;
+    durScale *= cfg.drunk ? 1.24 : 1.12;
+  }
+
+  baseFreq *= 0.97 + Math.random() * 0.06;
+  const fStart = Math.max(85, baseFreq);
+  const fEnd = Math.max(70, fStart * bend);
+  const dur = cfg.duration * durScale;
+  const formantFreq = cfg.formant * (0.9 + Math.sin(charIndex * 1.4) * 0.14);
+
+  runWhenReady((ctx, bus) => {
+    const now = Math.max(ctx.currentTime, 0) + 0.008;
+
+    const osc1 = ctx.createOscillator();
+    osc1.type = cfg.wave;
+    osc1.frequency.setValueAtTime(fStart, now);
+    osc1.frequency.exponentialRampToValueAtTime(fEnd, now + dur);
+
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(fStart * cfg.harmonicMult, now);
+    osc2.frequency.exponentialRampToValueAtTime(fEnd * cfg.harmonicMult, now + dur);
+
+    const mix1 = ctx.createGain();
+    mix1.gain.setValueAtTime(0.75, now);
+    const mix2 = ctx.createGain();
+    mix2.gain.setValueAtTime(cfg.harmonicGain, now);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = cfg.filterType;
+    filter.frequency.setValueAtTime(formantFreq, now);
+    if (cfg.drunk) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(360, formantFreq * 0.68), now + dur);
+    }
+    filter.Q.setValueAtTime(cfg.q, now);
+
+    const env = ctx.createGain();
+    const peak = Math.min(0.65, cfg.gain * gainScale);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(peak, now + 0.007);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc1.connect(mix1);
+    osc2.connect(mix2);
+    mix1.connect(filter);
+    mix2.connect(filter);
+    filter.connect(env);
+    env.connect(bus);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + dur + 0.025);
+    osc2.stop(now + dur + 0.025);
+  });
 }
 
 export function playTypingTick() {
@@ -566,6 +696,29 @@ export function playCelebrationClink() {
 export function playCameraFlash() {
   playNoiseBurst(0.035, { freq: 3200, q: 1.8, gain: 0.28, delay: 0, type: 'highpass' });
   playNoiseBurst(0.035, { freq: 1900, q: 1.4, gain: 0.28, delay: 0.055, type: 'bandpass' });
+}
+
+// Crisp tactile UI click for choice pills and tap-to-advance
+export function playUiTap() {
+  playTone(660, 0.045, { type: 'sine', gain: 0.16, freqEnd: 880, attack: 0.004 });
+}
+
+// Eerie hollow room drop + cool air whoosh for empty-table silence
+export function playColdSilenceDrop() {
+  playTone(140, 0.55, { type: 'sine', gain: 0.36, freqEnd: 52, attack: 0.008 });
+  playNoiseBurst(0.48, { freq: 780, q: 1.1, gain: 0.18, type: 'bandpass', delay: 0.03 });
+}
+
+// Nervous tick + paper-card rustle while dragging the trembling card
+export function playHandTrembleTick() {
+  playTone(280, 0.03, { type: 'triangle', gain: 0.12, attack: 0.003 });
+  playNoiseBurst(0.025, { freq: 1800, q: 1.4, gain: 0.1, type: 'bandpass' });
+}
+
+// Moody midnight piano-like chime when entering the 15 分鐘後 • 23:30 intertitle
+export function playTimeBridgeChime() {
+  playTone(440, 0.5, { type: 'sine', gain: 0.2, delay: 0, attack: 0.006 });
+  playTone(659.25, 0.5, { type: 'triangle', gain: 0.14, delay: 0.04, attack: 0.006 });
 }
 
 function stopAtmosphere() {
