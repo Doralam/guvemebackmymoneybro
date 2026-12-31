@@ -1,7 +1,7 @@
 // Share utilities for the game link and 9:16 PNG battle report cards
 import { generateBattleCardDataUrl } from './cardCanvas';
 
-export const GAME_SHARE_URL = 'https://ugivemebackmymoneybro.vercel.app';
+export const GAME_SHARE_URL = 'https://ugivemebackmymoneybro.vercel.app/';
 
 async function copyTextToClipboard(text) {
   try {
@@ -46,9 +46,10 @@ export async function shareGameLink({
   title = '$8,000 地獄 AA 制：人緣王拆數修羅場',
   text = '銅鑼灣 VIP 房埋單 $8,000，全員扮醉走數！入嚟睇下你撐唔撐到收返卡數 🍲💸',
 } = {}) {
+  const fullText = `${text}\n${GAME_SHARE_URL}`;
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      await navigator.share({ title, text, url: GAME_SHARE_URL });
+      await navigator.share({ title, text: fullText });
       return { ok: true, method: 'share' };
     }
   } catch (err) {
@@ -57,7 +58,7 @@ export async function shareGameLink({
     }
   }
 
-  const copied = await copyTextToClipboard(`${text}\n${GAME_SHARE_URL}`);
+  const copied = await copyTextToClipboard(fullText);
   return { ok: copied, method: copied ? 'clipboard' : 'failed' };
 }
 
@@ -69,6 +70,7 @@ export async function shareBattleReport({ ending, netCost, cardParams }) {
       ? `倒賺 +$${Math.abs(roundedCost).toLocaleString()}`
       : `最終淨支出 $${roundedCost.toLocaleString()}`;
   const text = `我喺《$8,000 地獄 AA 制》打出結局${ending.code}《${ending.name}》（${ending.snarkyTitle}），${costLabel}！夠膽就入嚟挑戰你班偽閨蜜 👇`;
+  const fullText = `${text}\n${GAME_SHARE_URL}`;
 
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -78,12 +80,12 @@ export async function shareBattleReport({ ending, netCost, cardParams }) {
         await navigator.share({
           files: [file],
           title,
-          text: `${text}\n${GAME_SHARE_URL}`,
+          text: fullText,
         });
         return { ok: true, method: 'share_file' };
       }
 
-      await navigator.share({ title, text, url: GAME_SHARE_URL });
+      await navigator.share({ title, text: fullText });
       return { ok: true, method: 'share' };
     }
   } catch (err) {
@@ -92,6 +94,6 @@ export async function shareBattleReport({ ending, netCost, cardParams }) {
     }
   }
 
-  const copied = await copyTextToClipboard(`${text}\n${GAME_SHARE_URL}`);
+  const copied = await copyTextToClipboard(fullText);
   return { ok: copied, method: copied ? 'clipboard' : 'failed' };
 }
