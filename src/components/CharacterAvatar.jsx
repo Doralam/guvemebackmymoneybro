@@ -58,40 +58,25 @@ export function CharacterAvatar({ charId, size = 34, yoyoRevealed = false, dimme
 export function EvidencePhoto({ type }) {
   if (type === 'wagyu_zoom') {
     return (
-      <div className="relative w-full rounded-lg overflow-hidden border border-white/10 bg-[#1a1410] mb-1.5">
-        <svg viewBox="0 0 260 150" className="w-full h-auto block">
-          {/* Pixelated zoomed tabletop background */}
-          <defs>
-            <pattern id="pxGrid" width="12" height="12" patternUnits="userSpaceOnUse">
-              <rect width="12" height="12" fill="#2b211a" />
-              <rect width="6" height="6" fill="#35281f" opacity="0.55" />
-            </pattern>
-          </defs>
-          <rect width="260" height="150" fill="url(#pxGrid)" />
-          {/* Blurry ceramic bowl edge */}
-          <ellipse cx="122" cy="86" rx="92" ry="52" fill="#e7e5e4" opacity="0.88" />
-          <ellipse cx="122" cy="84" rx="74" ry="38" fill="#5c2d1b" opacity="0.72" />
-          {/* Marbled A5 Wagyu slice sticking on bowl rim */}
-          <g transform="translate(88, 48) rotate(-14)">
-            <rect x="0" y="0" width="76" height="44" rx="12" fill="#b91c1c" />
-            <path d="M8 8 Q28 18 52 10 M10 24 Q34 16 68 28 M18 36 Q42 30 62 38" stroke="#fecaca" strokeWidth="3.5" fill="none" strokeLinecap="round" opacity="0.85" />
-            <rect x="4" y="4" width="12" height="10" fill="#dc2626" opacity="0.6" />
-            <rect x="42" y="18" width="14" height="10" fill="#fca5a5" opacity="0.45" />
-          </g>
-          {/* Red zoom highlight circle */}
-          <circle cx="128" cy="70" r="46" stroke="#ef4444" strokeWidth="3" strokeDasharray="6 4" fill="none" />
-          {/* Sake glass corner */}
-          <rect x="206" y="42" width="32" height="58" rx="4" fill="rgba(226,232,240,0.45)" stroke="#f8fafc" strokeWidth="1.5" />
-          <rect x="208" y="66" width="28" height="32" fill="rgba(254,240,138,0.55)" />
-          {/* Grainy zoom HUD tag */}
-          <rect x="8" y="8" width="96" height="20" rx="4" fill="rgba(0,0,0,0.72)" />
-          <text x="16" y="22" fill="#fca5a5" fontSize="10" fontWeight="800" fontFamily="monospace">
-            ZOOM 8.4× 起格
-          </text>
-          <text x="12" y="140" fill="#fef08a" fontSize="10" fontWeight="700">
-            ← 鐵證：A5 和牛＋半杯十四代
-          </text>
-        </svg>
+      <div className="relative w-full h-[154px] rounded-lg overflow-hidden border border-red-400/35 bg-[#1a1410] mb-1.5 shadow-md">
+        <img
+          src="/assets/intro/evidence_wagyu.webp"
+          alt="Ceci 偷拍 Queena 碗邊和牛與清酒"
+          draggable={false}
+          className="w-full h-full object-cover object-center select-none pointer-events-none"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
+        {/* Subtle red dashed highlight circle framing the A5 wagyu slice on bowl rim */}
+        <div
+          className="pointer-events-none absolute left-[22%] top-[51%] w-[33%] h-[34%] rounded-full border-2 border-dashed border-red-400/95 shadow-[0_0_12px_rgba(248,113,113,0.45)]"
+          aria-hidden="true"
+        />
+        <div className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded bg-black/72 backdrop-blur-sm text-[9.5px] font-extrabold font-mono-num text-red-300 border border-red-400/40">
+          ZOOM 8.4× 偷拍
+        </div>
+        <div className="pointer-events-none absolute bottom-1.5 left-2 right-2 text-[10px] font-bold text-amber-200 drop-shadow">
+          ← 鐵證：A5 和牛＋半杯十四代
+        </div>
       </div>
     );
   }

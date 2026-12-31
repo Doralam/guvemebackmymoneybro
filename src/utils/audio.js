@@ -586,12 +586,14 @@ export function playMessageSent() {
   playNoiseBurst(0.08, { freq: 2400, q: 1.4, gain: 0.14, type: 'bandpass' });
 }
 
+// Deep, warm movie-trailer cinematic boom + gentle controlled shatter (no harsh screech)
 export function playGlassCrack() {
-  playNoiseBurst(0.26, { freq: 3400, q: 0.9, gain: 0.44, type: 'highpass' });
-  playNoiseBurst(0.2, { freq: 1800, q: 2.0, gain: 0.3, delay: 0.04 });
-  playTone(2480, 0.36, { type: 'sawtooth', gain: 0.14, freqEnd: 410, attack: 0.004 });
-  playTone(1360, 0.42, { type: 'triangle', gain: 0.16, delay: 0.03, freqEnd: 220, attack: 0.005 });
-  playTone(125, 0.38, { type: 'sine', gain: 0.36, freqEnd: 52, attack: 0.005 });
+  playTone(115, 0.62, { type: 'sine', gain: 0.52, freqEnd: 34, attack: 0.006 });
+  playTone(185, 0.42, { type: 'triangle', gain: 0.28, freqEnd: 58, attack: 0.005 });
+  playNoiseBurst(0.48, { freq: 620, q: 0.8, gain: 0.34, type: 'lowpass' });
+  playNoiseBurst(0.11, { freq: 1650, q: 1.8, gain: 0.14, delay: 0.02, type: 'bandpass' });
+  playTone(980, 0.24, { type: 'triangle', gain: 0.1, freqEnd: 520, attack: 0.006 });
+  playTone(740, 0.28, { type: 'triangle', gain: 0.09, delay: 0.04, freqEnd: 360, attack: 0.006 });
 }
 
 export function playPayMeCoin() {
@@ -611,8 +613,8 @@ export function playChiliSizzle() {
 }
 
 export function playSnapCharge(progress) {
-  const freq = 160 + progress * 480;
-  playTone(freq, 0.09, { type: 'sawtooth', gain: 0.08 + progress * 0.1, attack: 0.004 });
+  const freq = 140 + progress * 240;
+  playTone(freq, 0.09, { type: 'triangle', gain: 0.07 + progress * 0.07, attack: 0.005 });
 }
 
 export function playHeartbeatBeat() {
@@ -770,9 +772,9 @@ export function setAtmosphere(chillPercent, active) {
         tinnitusOsc = ctx.createOscillator();
         tinnitusGain = ctx.createGain();
         tinnitusOsc.type = 'sine';
-        tinnitusOsc.frequency.setValueAtTime(4200, Math.max(ctx.currentTime, 0));
+        tinnitusOsc.frequency.setValueAtTime(2400, Math.max(ctx.currentTime, 0));
         tinnitusGain.gain.setValueAtTime(0.0001, Math.max(ctx.currentTime, 0));
-        const targetGain = currentAtmosphere.chill >= 90 ? 0.022 : 0.014;
+        const targetGain = currentAtmosphere.chill >= 90 ? 0.006 : 0.004;
         tinnitusGain.gain.linearRampToValueAtTime(targetGain, Math.max(ctx.currentTime, 0) + 1.2);
         tinnitusOsc.connect(tinnitusGain);
         tinnitusGain.connect(bus);

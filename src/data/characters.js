@@ -241,7 +241,8 @@ export function getDisplayChar(charId, yoyoRevealed = false) {
       ...c,
       name: c.unknownName,
       tag: c.unknownTag,
-      fullLabel: '+852 96XX XXXX (陌生號碼)',
+      presenceLabel: '陌生號碼',
+      fullLabel: '+852 96XX XXXX (陌生號碼・Jayden 帶嚟嘅新女？)',
     };
   }
   return c;

@@ -222,7 +222,7 @@ export default function ChatWorkspace({
                     present ? 'text-slate-200' : 'text-slate-500'
                   }`}
                 >
-                  {present ? ch.name.split(' ')[0] : '唔喺谷'}
+                  {present ? ch.presenceLabel || ch.name.split(' ')[0] : '唔喺谷'}
                 </span>
               </div>
             );
